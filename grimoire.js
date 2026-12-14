@@ -58,12 +58,16 @@ function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255}
 function shade(hex,f){const n=parseInt(hex.slice(1),16);const ch=k=>clamp(Math.round((n>>k&255)*f),0,255);return `rgb(${ch(16)},${ch(8)},${ch(0)})`}
 const roman=n=>{n=+n;if(!n)return '';const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const [v,k] of m)while(n>=v){s+=k;n-=v}return s};
 
-/* monochrome version of the site's glyph set (eye, rings, moons, circuit, stars, waves, dots, tri) */
+/* monochrome version of the site's glyph set (lock, chart, eye, rings, moons, circuit, stars, waves, dots, tri) */
 export function glyphMono(x,a,cx,cy,s,col,lw){
   x.save();x.strokeStyle=x.fillStyle=col;x.lineWidth=lw||Math.max(1.5,s*.05);x.lineCap='round';x.lineJoin='round';
   const ln=()=>x.stroke(),fl=()=>x.fill(),circ=(X,Y,r)=>{x.beginPath();x.arc(X,Y,r,0,7)};
   if(a==='eye'){x.beginPath();x.moveTo(cx,cy-s*.6);x.lineTo(cx+s*.5,cy+s*.3);x.lineTo(cx-s*.5,cy+s*.3);x.closePath();ln();
     x.beginPath();x.moveTo(cx-s*.3,cy+.05*s);x.quadraticCurveTo(cx,cy-s*.2,cx+s*.3,cy+.05*s);x.quadraticCurveTo(cx,cy+s*.3,cx-s*.3,cy+.05*s);ln();circ(cx,cy+.05*s,s*.08);fl()}
+  else if(a==='lock'){x.beginPath();x.moveTo(cx-s*.22,cy-s*.05);x.lineTo(cx-s*.22,cy-s*.28);x.arc(cx,cy-s*.28,s*.22,Math.PI,0);x.lineTo(cx+s*.22,cy-s*.05);ln();
+    x.beginPath();x.rect(cx-s*.38,cy-s*.05,s*.76,s*.58);ln();circ(cx,cy+s*.17,s*.08);fl();x.beginPath();x.moveTo(cx,cy+s*.2);x.lineTo(cx,cy+s*.38);ln()}
+  else if(a==='chart'){x.beginPath();x.moveTo(cx-s*.45,cy-s*.55);x.lineTo(cx-s*.45,cy+s*.45);x.lineTo(cx+s*.5,cy+s*.45);ln();
+    [[-.27,.12,.32,.04,.38],[-.07,-.02,.2,-.1,.26],[.13,-.08,.06,-.14,.12],[.33,-.42,-.12,-.5,-.04]].forEach(([dx,t,bt,wt,wb])=>{x.beginPath();x.moveTo(cx+s*dx,cy+s*wt);x.lineTo(cx+s*dx,cy+s*wb);ln();x.fillRect(cx+s*(dx-.06),cy+s*t,s*.12,s*(bt-t))})}
   else if(a==='rings'){[.5,.36,.22].forEach(r=>{circ(cx,cy,s*r);ln()});circ(cx,cy,s*.08);fl()}
   else if(a==='moons'){[-1,0,1].forEach(k=>{const y=cy+k*s*.55;circ(cx,y,s*.2);if(k===0)fl();else{ln();x.beginPath();x.arc(cx,y,s*.2,-Math.PI/2,Math.PI/2,k<0);fl()}})}
   else if(a==='circuit'){x.beginPath();x.moveTo(cx,cy-s*.7);x.lineTo(cx,cy-s*.2);x.lineTo(cx+s*.3,cy+s*.1);x.lineTo(cx+s*.3,cy+s*.6);x.moveTo(cx,cy-s*.2);x.lineTo(cx-s*.3,cy+s*.1);x.lineTo(cx-s*.3,cy+s*.7);ln();
@@ -165,9 +169,9 @@ function coverLayers(b,i,w,h,back){
     x.lineWidth=3;x.beginPath();x.arc(cx,cy,w*.255,0,7);x.stroke();x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,w*.28,0,7);x.stroke();
     // eight-point star rays behind the medallion
     for(let k=0;k<16;k++){const a=k/16*Math.PI*2,r0=w*.29,r1=w*(k%2?.32:.36);x.beginPath();x.moveTo(cx+Math.cos(a-.05)*r0,cy+Math.sin(a-.05)*r0);x.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);x.lineTo(cx+Math.cos(a+.05)*r0,cy+Math.sin(a+.05)*r0);x.fill()}
-    x.textAlign='center';x.textBaseline='middle';x.font=`700 ${Math.round(w*.075)}px Cinzel, Georgia, serif`;
-    const t=b.t.toUpperCase().split('').join(String.fromCharCode(8202));x.fillText(t,cx,h*.785);
-    x.font=`500 ${Math.round(w*.04)}px Cinzel, Georgia, serif`;x.fillText('· '+(roman(b.y)||b.y)+' ·',cx,h*.845);
+    x.textAlign='center';x.textBaseline='middle';let cfs=Math.round(w*.075);x.font=`700 ${cfs}px Cinzel, Georgia, serif`;
+    const t=b.t.toUpperCase().split('').join(String.fromCharCode(8202));const ctw=x.measureText(t).width;if(ctw>w*.66){cfs*=w*.66/ctw;x.font=`700 ${cfs}px Cinzel, Georgia, serif`}x.fillText(t,cx,h*.785);
+    if(b.y){x.font=`500 ${Math.round(w*.04)}px Cinzel, Georgia, serif`;x.fillText('· '+(roman(b.y)||b.y)+' ·',cx,h*.845)}
     x.lineWidth=1.2;x.beginPath();x.moveTo(cx-w*.2,h*.74);x.lineTo(cx+w*.2,h*.74);x.stroke()};
   const glow=back?null:(x,c)=>{glyphMono(x,b.a,cx,cy,w*.3,c,w*.016);
     x.lineWidth=1.6;x.beginPath();x.arc(cx,cy,w*.215,0,7);x.strokeStyle=c;x.stroke();
@@ -188,7 +192,7 @@ function spineLayers(b,i,w,h,ribs){
     let fs=w*.25;x.font=`700 ${fs}px Cinzel, Georgia, serif`;const t=b.t.toUpperCase();const tw=x.measureText(t).width;const max=(p0-p1)*.86;if(tw>max){fs*=max/tw;x.font=`700 ${fs}px Cinzel, Georgia, serif`}
     x.fillText(t,0,0);x.restore();
     // year in the tail panel
-    x.textAlign='center';x.textBaseline='middle';x.font=`600 ${w*.13}px Cinzel, Georgia, serif`;x.fillText(b.y,w/2,(ry[3]+h)/2+4)};
+    x.textAlign='center';x.textBaseline='middle';x.font=`600 ${w*.13}px Cinzel, Georgia, serif`;if(b.y)x.fillText(b.y,w/2,(ry[3]+h)/2+4)};
   const glow=(x,c)=>{glyphMono(x,b.a,w/2,(ry[0]+ry[1])/2,w*.32,c,w*.03);
     for(let k=0;k<3;k++)rune(x,i*29+k*7+1,w*(.32+k*.18),(ry[2]+ry[3])/2,w*.16,c,2.6);
     // fine spark dots along head roll
@@ -231,12 +235,13 @@ function pageCanvas(b,i,w,h,emi){
   for(let k=0;k<10;k++){const a=k/10*Math.PI*2-Math.PI/2;x.save();x.translate(w/2+Math.cos(a)*(gr+20),gy+Math.sin(a)*(gr+20));x.rotate(a+Math.PI/2);rune(x,i*13+k*5+2,0,0,13,emi?'#fff':red,1.6);x.restore()}
   if(emi)return c;
   // title with a rubricated, gilded drop cap
-  const T=b.t;const fs=w*.12;x.font=`700 ${fs}px Cinzel, Georgia, serif`;const rest=T.slice(1).toUpperCase();const fw=x.measureText(rest).width;const cap=fs*1.5;
+  const T=b.t;let fs=w*.12;x.font=`700 ${fs}px Cinzel, Georgia, serif`;const rest=T.slice(1).toUpperCase();let fw=x.measureText(rest).width;
+  if(fw+fs*1.5*.85>w*.74){const k=w*.74/(fw+fs*1.5*.85);fs*=k;fw*=k;x.font=`700 ${fs}px Cinzel, Georgia, serif`}const cap=fs*1.5;
   const tx=w/2-(fw+cap*.85)/2,ty=h*.56;
   x.fillStyle=blue;x.fillRect(tx-6,ty-cap*.9,cap*.85,cap*.95);x.strokeStyle=gold;x.lineWidth=3;x.strokeRect(tx-6,ty-cap*.9,cap*.85,cap*.95);
   x.textAlign='left';x.font=`700 ${cap*.8}px Cinzel, Georgia, serif`;x.fillStyle=gold;x.fillText(T[0].toUpperCase(),tx+cap*.06,ty-cap*.08);
   x.font=`700 ${fs}px Cinzel, Georgia, serif`;x.fillStyle=ink;x.fillText(rest,tx+cap*.85,ty);
-  x.textAlign='center';x.fillStyle=red;x.font=`italic 500 ${w*.045}px "IM Fell English", Georgia, serif`;x.fillText('Anno '+(roman(b.y)||b.y)+'  ·  '+b.y,w/2,ty+w*.08);
+  x.textAlign='center';x.fillStyle=red;x.font=`italic 500 ${w*.045}px "IM Fell English", Georgia, serif`;if(b.y)x.fillText('Anno '+(roman(b.y)||b.y)+'  ·  '+b.y,w/2,ty+w*.08);
   // flourish
   x.strokeStyle=gold;x.lineWidth=1.5;x.beginPath();x.moveTo(w*.25,ty+w*.12);x.bezierCurveTo(w*.4,ty+w*.09,w*.6,ty+w*.15,w*.75,ty+w*.12);x.stroke();
   // tagline, handwritten-ish, wrapped

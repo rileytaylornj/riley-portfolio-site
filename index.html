@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Riley / 01 — I build worlds in code</title>
+<title>Riley Taylor / 01 — Software &amp; data engineering</title>
 <meta name="claude:search" content="An interactive 3D portfolio homepage: a lived-in studio apartment at night overlooking an occult art deco city. Scrolling flies the camera through the room, from the window to the desk to the bookshelf, with bold condensed headlines overlaid on the scene. Books on the shelf open projects, the desk computer runs a terminal. Dark plum, bone, amber, neon red and spectral green, rendered live in WebGL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -257,7 +257,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 #term .bar i{width:11px;height:11px;border-radius:50%;background:#eadfc833}
 #term .bar i:first-child{background:var(--red)}
 #out{font:14px/1.6 var(--mono);padding:14px 16px;height:min(52svh,420px);overflow:auto;white-space:pre-wrap;color:#c9f5e4}
-#out .c{color:var(--amber)}#out .g{color:var(--green)}#out .r{color:var(--red)}
+#out a{color:var(--green);text-decoration:underline}#out .c{color:var(--amber)}#out .g{color:var(--green)}#out .r{color:var(--red)}
 #term form{display:flex;gap:8px;align-items:center;padding:10px 16px 16px;font:16px var(--mono);color:var(--green)}
 #cmd{flex:1;background:none;border:0;color:var(--ink);font:16px var(--mono);outline:none;min-height:36px}
 
@@ -338,14 +338,13 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 
   <p class="chnum" aria-hidden="true"><b id="chN">00</b> / 04 &nbsp;— <span id="chL">The room</span></p>
 
-  <!-- HERO (EDIT: copy is Riley's to rewrite) -->
+  <!-- HERO -->
   <div class="panel hero" data-ch="home">
-    <p class="kick fx"><span class="bar"></span><span data-scramble>Riley — developer, after dark</span></p>
-    <h1 class="dh"><span class="ln"><span>I build worlds</span></span><span class="ln"><span>in code<span class="dot">.</span></span></span></h1>
-    <p class="sub fx d2">I make interactive tools, games and strange little worlds. This is my studio: every project lives on the shelf, the computer on the desk really works, and the cat is mostly decorative.</p>
+    <p class="kick fx"><span class="bar"></span><span data-scramble>Riley Taylor — software &amp; data engineer</span></p>
+    <h1 class="dh"><span class="ln"><span>I build software</span></span><span class="ln"><span>end to end<span class="dot">.</span></span></span></h1>
+    <p class="sub fx d2">Full-stack web apps, data pipelines and machine learning, taken from data ingestion all the way to deployment and monitoring. This is my studio: every shipped project lives on the shelf, the computer on the desk really works, and the cat is mostly decorative.</p>
     <div class="ctas fx d3"><button class="btn main mag" type="button" data-go="shelf">Open the library <span class="ar">↗</span></button><button class="btn mag" type="button" data-go="desk">Sit at the desk</button></div>
-    <!-- EDIT: placeholder categories -->
-    <p class="slash hs fx d3">Creative code<i>/</i>3D &amp; WebGL<i>/</i>Tools<i>/</i>Games</p>
+    <p class="slash hs fx d3">Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>Automation</p>
   </div>
   <div class="hud" aria-hidden="true">
     <p class="kick"><b id="hudTime">--:--</b>&nbsp;room time</p>
@@ -354,24 +353,24 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   </div>
   <div class="cue" aria-hidden="true"><span class="kick" id="hint">Scroll to enter</span><span class="line"></span></div>
 
-  <!-- 01 THE WINDOW (EDIT: bio placeholder) -->
+  <!-- 01 THE WINDOW -->
   <article class="panel ch left" data-ch="window" aria-label="01 The window">
     <div class="num fx"><b>01</b>/ 04</div>
     <p class="kick fx"><span class="bar"></span><span data-scramble>The window — who is Riley</span></p>
     <h2 class="dh"><span class="ln"><span>A night owl</span></span><span class="ln"><span>with a compiler<span class="dot g">.</span></span></span></h2>
     <hr>
-    <p class="sub fx d2">I'm Riley. I write software for the web and for fun, mostly once the city lights come on. I like things that feel handmade: tools with personality, games with secrets, interfaces you want to poke.</p>
+    <p class="sub fx d2">I'm Riley Taylor, a data science graduate from the University of Rhode Island. Three summers at Novartis, a promotion to running networking services at URI, and a habit of turning repetitive work into software that runs itself.</p>
     <div class="ctas fx d3"><button class="btn mag" type="button" data-go="about">More about me <span class="ar">↓</span></button></div>
   </article>
 
-  <!-- 02 THE DESK (EDIT: tools are placeholders) -->
+  <!-- 02 THE DESK -->
   <article class="panel ch right" data-ch="desk" aria-label="02 The desk">
     <div class="num fx"><b>02</b>/ 04</div>
     <p class="kick fx"><span class="bar"></span><span data-scramble>The desk — skills &amp; tools</span></p>
     <h2 class="dh"><span class="ln"><span>Where the</span></span><span class="ln"><span>work happens<span class="dot a">.</span></span></span></h2>
     <hr>
-    <p class="sub fx d2">A working terminal, a stack of well-worn tools and one very patient debugging duck.</p>
-    <ul class="tags fx d2"><li>TypeScript</li><li>Three.js</li><li>GLSL</li><li>React</li><li>Node</li><li>Rust</li><li>Godot</li></ul>
+    <p class="sub fx d2">A working terminal, the stack I reach for every day and one very patient debugging duck.</p>
+    <ul class="tags fx d2"><li>Python</li><li>SQL</li><li>JavaScript</li><li>React</li><li>Node.js</li><li>PostgreSQL</li><li>Supabase</li><li>scikit-learn</li><li>pandas</li><li>Linux</li></ul>
     <div class="ctas fx d3"><button class="btn main mag" type="button" data-go="term">Sit down — open terminal <span class="ar">↗</span></button><button class="btn mag" type="button" data-go="lights">Flip the lamp</button></div>
   </article>
 
@@ -409,11 +408,10 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 </section>
 <div id="tip" role="status" aria-live="polite"></div>
 
-<!-- EDIT: placeholder categories -->
-<div class="catbar" aria-label="Creative code, 3D and WebGL, tools, games, interfaces">
+<div class="catbar" aria-label="Full-stack apps, data pipelines, machine learning, APIs and automation, analytics">
   <div class="trk" aria-hidden="true">
-    <p>Creative code<i>/</i>3D &amp; WebGL<i>/</i>Tools<i>/</i>Games<i>/</i>Interfaces<s></s></p>
-    <p>Creative code<i>/</i>3D &amp; WebGL<i>/</i>Tools<i>/</i>Games<i>/</i>Interfaces<s></s></p>
+    <p>Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>APIs &amp; automation<i>/</i>Analytics<s></s></p>
+    <p>Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>APIs &amp; automation<i>/</i>Analytics<s></s></p>
   </div>
 </div>
 
@@ -422,22 +420,21 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   <div class="shead rv"><p class="kick"><span class="bar"></span><b>02</b><span data-scramble>Selected work</span></p><span class="rule"></span><button class="more" type="button" data-go="shelf">See them on the shelf <span>↗</span></button></div>
   <div class="top rv">
     <h2 class="big" id="workH"><span class="ln"><span>Selected</span></span><span class="ln"><span>work<span class="dot">.</span><span class="cnt" id="workCnt"></span></span></span></h2>
-    <p class="sub fx">Every finished project gets a book with its own spine art. Open one to read what it is and what was hard about it.</p>
+    <p class="sub fx">Every shipped project gets a book with its own spine art. Open one to read what it does, how it's built and what was hard about it.</p>
   </div>
   <ul class="grid" id="workGrid"></ul>
-  <p class="ph">Projects shown are placeholders until real ones are added.</p>
+  <p class="ph">More books are being bound.</p>
  </div>
 </section>
 
-<!-- EDIT: service columns are placeholders -->
 <section id="services" class="sec" aria-labelledby="svcH">
  <div class="wrap">
   <div class="shead rv"><p class="kick"><span class="bar"></span><b>03</b><span data-scramble>What I do</span></p><span class="rule"></span></div>
   <h2 class="big rv" id="svcH"><span class="ln"><span>What I do<span class="dot a">.</span></span></span></h2>
   <div class="cols">
-    <div class="col rv"><canvas width="168" height="168" data-glyph="circuit" aria-hidden="true"></canvas><p class="n">01</p><h3>Creative<br>code</h3><p class="fx">Generative art, playful interfaces and small experiments that turn into real products.</p></div>
-    <div class="col rv"><canvas width="168" height="168" data-glyph="rings" aria-hidden="true"></canvas><p class="n">02</p><h3>3D &amp;<br>WebGL</h3><p class="fx">Real-time scenes, shaders and rooms like this one, tuned to run on an ordinary laptop.</p></div>
-    <div class="col rv"><canvas width="168" height="168" data-glyph="eye" aria-hidden="true"></canvas><p class="n">03</p><h3>Tools &amp;<br>games</h3><p class="fx">Command line helpers, developer tooling and games with a secret or two.</p></div>
+    <div class="col rv"><canvas width="168" height="168" data-glyph="circuit" aria-hidden="true"></canvas><p class="n">01</p><h3>Full-stack<br>web apps</h3><p class="fx">React and Vite front ends on Supabase and PostgreSQL, with Stripe billing, serverless APIs and row-level security, deployed on Vercel.</p></div>
+    <div class="col rv"><canvas width="168" height="168" data-glyph="chart" aria-hidden="true"></canvas><p class="n">02</p><h3>Data &amp;<br>machine learning</h3><p class="fx">Predictive models, feature engineering and time-series analysis in Python with scikit-learn, pandas and PySpark, validated before they are trusted.</p></div>
+    <div class="col rv"><canvas width="168" height="168" data-glyph="rings" aria-hidden="true"></canvas><p class="n">03</p><h3>Pipelines &amp;<br>automation</h3><p class="fx">Data pipelines, REST APIs, bots and internal tools that take manual work off people's plates, running on Linux with Node.js and PM2.</p></div>
   </div>
  </div>
 </section>
@@ -446,26 +443,26 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
  <span class="rings" aria-hidden="true"></span>
  <div class="wrap in2 rv">
   <div>
-    <p class="kick"><span class="bar"></span><b>04</b><span data-scramble>About the studio</span></p>
+    <p class="kick"><span class="bar"></span><b>04</b><span data-scramble>About me</span></p>
     <h2 class="big" id="aboutH" style="margin-top:18px"><span class="ln"><span>One desk, one cat,</span></span><span class="ln"><span>many late nights<span class="dot">.</span></span></span></h2>
   </div>
-  <!-- EDIT: about copy -->
-  <p class="body fx">Riley's studio is one person and one room. Projects start as notes pinned to the cork board and end up as books on the shelf. Placeholder: a few lines about background, what Riley is looking for next and how they like to work.</p>
+  <p class="body fx">I'm Riley Taylor, based in Sparta, NJ, with a B.A. in Data Science from the University of Rhode Island. I spent three summers as an End User Experience intern at Novartis, building pandas workflows and barcode-tracking automation for high-volume device deployments. At URI I went from Network Technician to Manager of Networking Services within three months, where I built the team's ticketing system and automation bot and forecast workload from historical ticket data.</p>
+  <!-- EDIT: one or two lines on what Riley is looking for next (roles, kinds of teams) -->
+  <p class="body fx ph-next">Placeholder: what I'm looking for next.</p>
  </div>
 </section>
 
 <section id="contact" class="sec" aria-labelledby="contactH">
  <div class="wrap">
   <div class="shead rv"><p class="kick"><span class="bar"></span><b>05</b><span data-scramble>Contact</span></p><span class="rule"></span></div>
-  <h2 class="big rv" id="contactH"><span class="ln"><span>Let's make</span></span><span class="ln"><span>something strange<span class="dot g">.</span></span></span></h2>
+  <h2 class="big rv" id="contactH"><span class="ln"><span>Let's build</span></span><span class="ln"><span>something real<span class="dot g">.</span></span></span></h2>
   <div class="cgrid rv">
-    <div class="fx"><p class="sub" style="color:var(--dim);text-shadow:none;margin-bottom:22px">Have a project, a role or a peculiar idea? Send it over. Replies usually come after dark.</p>
-      <div class="ctas"><a class="btn main mag" aria-disabled="true">Let's talk <span class="ar">↗</span></a><button class="btn mag" type="button" data-go="resume">Read the resume</button></div></div>
-    <!-- EDIT: placeholder links -->
+    <div class="fx"><p class="sub" style="color:var(--dim);text-shadow:none;margin-bottom:22px">Have a role, a project or a dataset that needs taming? Send it over. Replies usually come after dark.</p>
+      <div class="ctas"><a class="btn main mag" href="mailto:rileytaylornj@gmail.com">Let's talk <span class="ar">↗</span></a><button class="btn mag" type="button" data-go="resume">Read the resume</button></div></div>
     <ul class="links fx d2">
-      <li><a aria-disabled="true">Email <small>soon</small></a></li>
-      <li><a aria-disabled="true">GitHub <small>soon</small></a></li>
-      <li><a aria-disabled="true">LinkedIn <small>soon</small></a></li>
+      <li><a href="mailto:rileytaylornj@gmail.com">Email <span>↗</span></a></li>
+      <li><a href="https://github.com/rileytaylornj" target="_blank" rel="noopener">GitHub <span>↗</span></a></li>
+      <li><a href="https://www.linkedin.com/in/rileyctaylor4" target="_blank" rel="noopener">LinkedIn <span>↗</span></a></li>
       <li><a href="#tour" data-go="term">Terminal <span>↗</span></a></li>
     </ul>
   </div>
@@ -490,7 +487,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
       <ul class="chips" id="bStack"></ul>
       <h5>What it is</h5><p id="bWhat"></p>
       <h5>What was hard</h5><p id="bHard"></p>
-      <div class="row"><a class="btn main" aria-disabled="true">Live demo <span class="ar">↗</span></a><a class="btn" aria-disabled="true">Source</a></div>
+      <div class="row" id="bLinks"></div>
     </div>
   </div>
   <div class="pager"><button class="btn" type="button" id="prev">← Previous</button><button class="btn" type="button" id="next">Next →</button></div>
@@ -508,11 +505,31 @@ window.S={};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 S.esc=esc;
-// Sample projects: placeholders until Riley adds real ones
+/* The shelf. Each entry becomes a grimoire in the room, a card in Selected work and a row in the library.
+   To add a project, append an entry; nothing else needs to change.
+   t     short title drawn on the book (keep it under ~16 characters)
+   name  full title for the page (optional, defaults to t)
+   y     year (optional; leave '' to hide it)
+   c     leather colour · g glow colour
+   a     glyph: lock chart eye rings moons circuit stars waves dots tri
+   tag   one-line summary · stack  tech used
+   what / hard  paragraphs shown when the book is opened
+   links [{l:'Label', u:'https://…'}]  buttons inside the opened book */
 const books=S.books=[
- {t:'Sigil',y:'2026',c:'#4a1a26',g:'#3cf2b0',a:'eye',tag:'Sample: a generative logo maker that draws a sigil from your name.',stack:['TypeScript','Canvas','Vite']},
- {t:'Ledger',y:'2026',c:'#1c2a3c',g:'#f2a541',a:'rings',tag:'Sample: a budgeting app that only opens after sundown.',stack:['React','SQLite','Node']}
+ {t:'CS Lockbox',y:'',c:'#4a1a26',g:'#3cf2b0',a:'lock',
+  tag:'A freemium web app for tracking the value of a CS2 item portfolio and simulating case openings.',
+  stack:['React','Vite','Supabase (PostgreSQL)','Stripe','Vercel'],
+  what:'A freemium web app, built and deployed end to end, for tracking the value of a Counter-Strike 2 item portfolio and simulating case openings. Live Steam and CSFloat pricing comes in through serverless functions that keep credentials on the server, and Stripe webhooks manage each subscription’s status.',
+  hard:'Steam rate-limits requests coming from shared serverless IPs, so I built a caching layer to absorb it. Free-tier limits and data security are enforced in the database itself, with PostgreSQL row-level security, triggers and SECURITY DEFINER functions. Along the way I tracked down and fixed a silent data-loss bug in edit handling.',
+  links:[{l:'Visit cslockbox.com',u:'https://cslockbox.com'}]},
+ {t:'CS2 Market Bot',name:'CS2 Market Analysis Bot',y:'',c:'#1c2a3c',g:'#f2a541',a:'chart',
+  tag:'An analytics service that scores CS2 marketplace items with technical indicators and delivers insights through Discord.',
+  stack:['Node.js','SQLite','PM2','Linux'],
+  what:'A deployed analytics service that scores Counter-Strike 2 marketplace items with technical indicators (RSI, MACD, Bollinger Bands, OBV, EMA) and delivers the insights through Discord. An Elo-based win-probability model adds event-driven insights on top.',
+  hard:'Knowing whether a signal is any good. I engineered a 39-feature signal vector and a tracking pipeline that scores every prediction against what actually happened at 30-day and 90-day horizons. Volatility data was noisy, so I filtered low-price and low-volume outliers, capped per-item volatility and switched to median aggregation.',
+  links:[{l:'Source on GitHub',u:'https://github.com/rileytaylornj/Market-analysis-bot'}]}
 ];
+const nameOf=b=>b.name||b.t;S.nameOf=nameOf;
 /* spine and cover art, drawn on 2D canvas so the 3D books and the list share it */
 function glyph(x,a,cx,cy,s){
   const cr='#eadfc8',am='#f2a541';x.lineWidth=Math.max(1.5,s*.05);
@@ -527,6 +544,12 @@ function glyph(x,a,cx,cy,s){
   if(a==='stars'){[-.7,0,.7].forEach(k=>{const y=cy+k*s*.75,r=s*(k?.16:.28);x.beginPath();for(let i=0;i<8;i++){const ang=i*Math.PI/4,rr=i%2?r*.3:r;x.lineTo(cx+Math.sin(ang)*rr,y-Math.cos(ang)*rr)}x.closePath();fl(k?cr:am)})}
   if(a==='waves'){for(let k=-2;k<=2;k++){const y=cy+k*s*.28;x.beginPath();x.moveTo(cx-s*.4,y);x.quadraticCurveTo(cx-s*.2,y-s*.16,cx,y);x.quadraticCurveTo(cx+s*.2,y+s*.16,cx+s*.4,y);ln(k?cr:'#3cf2b0')}}
   if(a==='dots'){for(let r=0;r<9;r++)for(let c=0;c<3;c++){const d=1-Math.abs(r-4)/5;circ(cx+(c-1)*s*.25,cy+(r-4)*s*.16,s*.05*d+1);fl(cr)}circ(cx,cy,s*.14);ln(am)}
+  if(a==='lock'){x.beginPath();x.moveTo(cx-s*.22,cy-s*.05);x.lineTo(cx-s*.22,cy-s*.28);x.arc(cx,cy-s*.28,s*.22,Math.PI,0);x.lineTo(cx+s*.22,cy-s*.05);ln(cr);
+    x.beginPath();x.rect(cx-s*.38,cy-s*.05,s*.76,s*.58);ln(am);circ(cx,cy+s*.17,s*.08);fl('#ff3b4a');x.beginPath();x.moveTo(cx,cy+s*.2);x.lineTo(cx,cy+s*.38);ln('#ff3b4a')}
+  if(a==='chart'){x.beginPath();x.moveTo(cx-s*.45,cy-s*.55);x.lineTo(cx-s*.45,cy+s*.45);x.lineTo(cx+s*.5,cy+s*.45);ln(cr);
+    // candles: [x, body top, body bottom, wick top, wick bottom, up?]
+    [[-.27,.12,.32,.04,.38,0],[-.07,-.02,.2,-.1,.26,1],[.13,-.08,.06,-.14,.12,0],[.33,-.42,-.12,-.5,-.04,1]].forEach(([dx,t,bt,wt,wb,up])=>{
+      x.beginPath();x.moveTo(cx+s*dx,cy+s*wt);x.lineTo(cx+s*dx,cy+s*wb);ln(cr);x.fillStyle=up?'#3cf2b0':am;x.fillRect(cx+s*(dx-.06),cy+s*t,s*.12,s*(bt-t))})}
   if(a==='tri'){x.beginPath();x.moveTo(cx,cy-s*.6);x.lineTo(cx+s*.42,cy+s*.12);x.lineTo(cx-s*.42,cy+s*.12);x.closePath();ln(cr);x.beginPath();x.moveTo(cx,cy+s*.6);x.lineTo(cx+s*.42,cy-s*.12);x.lineTo(cx-s*.42,cy-s*.12);x.closePath();ln(am);circ(cx,cy,s*.09);fl(cr)}
 }
 function stipple(x,w,h,n,a){x.fillStyle=`rgba(234,223,200,${a})`;for(let i=0;i<n;i++){x.fillRect(Math.random()*w,Math.random()*h,1.4,1.4)}}
@@ -547,19 +570,20 @@ S.coverCanvas=function(b){
   x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,0,30,H);
   x.strokeStyle='rgba(242,165,65,.75)';x.lineWidth=2;x.strokeRect(56,30,354,540);x.strokeStyle='rgba(242,165,65,.35)';x.strokeRect(68,42,330,516);
   glyph(x,b.a,233,230,230);
-  x.fillStyle='#eadfc8';x.textAlign='center';x.font='700 44px Cinzel, Georgia, serif';x.fillText(b.t,233,470);
-  x.fillStyle='#f2a541';x.font='500 22px Cinzel, Georgia, serif';x.fillText(b.y,233,510);return c};
+  x.fillStyle='#eadfc8';x.textAlign='center';let fs=44;x.font=`700 ${fs}px Cinzel, Georgia, serif`;const tw=x.measureText(b.t).width;if(tw>300){fs*=300/tw;x.font=`700 ${fs}px Cinzel, Georgia, serif`}x.fillText(b.t,233,470);
+  if(b.y){x.fillStyle='#f2a541';x.font='500 22px Cinzel, Georgia, serif';x.fillText(b.y,233,510)}return c};
 
 
 /* ---------- selected work + library rows, generated from S.books (any length) ---------- */
 const pad2=n=>String(n).padStart(2,'0');
 const catOf=b=>b.cat||(b.stack||[]).slice(0,2).join(' / ');
+const metaOf=b=>[b.y,catOf(b)].filter(Boolean).join(' · ');
 function buildRows(){const MAX=4,r=$('#bookRows');if(!r)return;
-  r.innerHTML=books.slice(0,MAX).map((b,i)=>`<li><button type="button" data-book="${i}"><span class="n">${pad2(i+1)}</span><span class="t">${esc(b.t)}</span><span class="m">${esc(b.y)} · ${esc(catOf(b))}</span><span class="a" aria-hidden="true">↗</span></button></li>`).join('')
+  r.innerHTML=books.slice(0,MAX).map((b,i)=>`<li><button type="button" data-book="${i}"><span class="n">${pad2(i+1)}</span><span class="t">${esc(nameOf(b))}</span><span class="m">${esc(metaOf(b))}</span><span class="a" aria-hidden="true">↗</span></button></li>`).join('')
    +(books.length>MAX?`<li><a href="#work" data-go="work">+ ${books.length-MAX} more in selected work ↓</a></li>`:'')}
 function buildGrid(){const g=$('#workGrid');if(!g)return;g.innerHTML='';
   books.forEach((b,i)=>{const li=document.createElement('li');
-    li.innerHTML=`<button type="button" class="card mag-no" data-book="${i}" style="--bc:${esc(b.c)}"><span class="media"><span class="no">${pad2(i+1)}</span><span class="plus" aria-hidden="true">+</span></span><span class="cap"><span class="t">${esc(b.t)}</span><span class="m">${esc(b.y)} · ${esc(catOf(b))}</span><span class="ar" aria-hidden="true">↗</span></span></button>`;
+    li.innerHTML=`<button type="button" class="card mag-no" data-book="${i}" style="--bc:${esc(b.c)}"><span class="media"><span class="no">${pad2(i+1)}</span><span class="plus" aria-hidden="true">+</span></span><span class="cap"><span class="t">${esc(nameOf(b))}</span><span class="m">${esc(metaOf(b))}</span><span class="ar" aria-hidden="true">↗</span></span></button>`;
     li.querySelector('.media').appendChild(S.coverCanvas(b));g.appendChild(li)});
   const li=document.createElement('li');
   li.innerHTML=`<div class="card empty"><span class="media"><span class="no">${pad2(books.length+1)}</span><span class="slot"><span><b></b>Empty slot</span></span></span><span class="cap"><span class="t">Next project</span><span class="m">Reserved on the shelf</span><span class="ar" aria-hidden="true">+</span></span></div>`;
@@ -594,11 +618,12 @@ S.hideTip=()=>tip.classList.remove('on');
 const dlg=$('#bookDlg'),term=$('#term');let cur=0;
 S.openBook=function(i){cur=(i+books.length)%books.length;const b=books[cur];
   const cv=$('#bCover');cv.innerHTML='';cv.appendChild(S.coverCanvas(b));
-  $('#bMeta').textContent=`Book ${cur+1} of ${books.length} · ${b.y}`;
-  $('#bTitle').textContent=b.t;$('#bTag').textContent=b.tag;
-  $('#bStack').innerHTML=b.stack.map(s=>`<li>${esc(s)}</li>`).join('');
-  $('#bWhat').textContent='Placeholder. A short paragraph on what the project does and who it is for will go here, with screenshots or a live embed.';
-  $('#bHard').textContent='Placeholder. The interesting problem solved along the way, told in a few sentences.';
+  $('#bMeta').textContent=[`Book ${cur+1} of ${books.length}`,b.y].filter(Boolean).join(' · ');
+  $('#bTitle').textContent=nameOf(b);$('#bTag').textContent=b.tag||'';
+  $('#bStack').innerHTML=(b.stack||[]).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('#bWhat').textContent=b.what||'';$('#bHard').textContent=b.hard||'';
+  const L=(b.links||[]).filter(k=>/^https?:\/\//.test(k.u));
+  $('#bLinks').innerHTML=L.length?L.map((k,j)=>`<a class="btn${j?'':' main'}" href="${esc(k.u)}" target="_blank" rel="noopener">${esc(k.l)} <span class="ar">↗</span></a>`).join(''):'<a class="btn" aria-disabled="true">Links coming soon</a>';
   S.onBook&&S.onBook(cur);
   if(!dlg.open)dlg.showModal()};
 $('#prev').onclick=()=>S.openBook(cur-1);$('#next').onclick=()=>S.openBook(cur+1);
@@ -613,10 +638,39 @@ function run(c){
   const [cmd,...args]=c.trim().split(/\s+/);say(`<span class="g">$</span> ${esc(c)}`);const n=parseInt(args[0],10);
   const R={
    help:()=>'commands: <span class="c">ls</span>  <span class="c">open &lt;n&gt;</span>  <span class="c">resume</span>  <span class="c">whoami</span>  <span class="c">lights</span>  <span class="c">pet cat</span>  <span class="c">clear</span>',
-   ls:()=>books.map((b,i)=>`  ${i+1}  ${esc(b.t.padEnd(12))} ${esc(b.y)}`).join('\n'),
-   open:()=>{if(n>=1&&n<=books.length){setTimeout(()=>{term.close();S.openBook(n-1)},250);return `opening ${esc(books[n-1].t)}…`}return '<span class="r">usage: open &lt;1-'+books.length+'&gt;</span>'},
-   resume:()=>'<span class="c">RESUME</span>  (placeholder until the real one arrives)\n  experience   ……  roles, places and years go here\n  skills       ……  languages, tools, strengths\n  education    ……  schools and certificates\n  links        ……  github, email',
-   whoami:()=>'riley: builder of things, keeper of this shelf',
+   ls:()=>books.map((b,i)=>`  ${i+1}  ${esc(nameOf(b).padEnd(26))} ${esc(b.y||'')}`).join('\n'),
+   open:()=>{if(n>=1&&n<=books.length){setTimeout(()=>{term.close();S.openBook(n-1)},250);return `opening ${esc(nameOf(books[n-1]))}…`}return '<span class="r">usage: open &lt;1-'+books.length+'&gt;</span>'},
+   resume:()=>[
+    '<span class="c">RILEY C. TAYLOR</span>  data science · machine learning engineering · data pipelines',
+    '',
+    '<span class="g">EXPERIENCE</span>',
+    '  Manager, Networking Services   University of Rhode Island   Jan 2026 – May 2026',
+    '    promoted from Network Technician within three months',
+    '    built a ticketing system and automation bot for request intake and task tracking',
+    '    predictive models on historical tickets to forecast workload and inform staffing',
+    '    led hiring, onboarding and performance management',
+    '  Network Technician             University of Rhode Island   Nov 2025 – Jan 2026',
+    '  End User Experience Intern     Novartis, East Hanover NJ    May 2023 – Aug 2025',
+    '    three consecutive summers in a global healthcare enterprise',
+    '    pandas workflows and visualizations for device lifecycle and aging-asset tracking',
+    '    inventory and barcode-tracking automation; validated large Excel datasets',
+    '',
+    '<span class="g">EDUCATION</span>',
+    '  B.A. Data Science              University of Rhode Island, Kingston RI',
+    '',
+    '<span class="g">SKILLS</span>',
+    '  languages     Python  SQL  R  JavaScript  C++',
+    '  ml/analytics  scikit-learn  pandas  NumPy  PySpark  time-series  model validation',
+    '  data/deploy   PostgreSQL  MySQL  SQLite  REST APIs  serverless functions',
+    '                Node.js  PM2  Vercel  Git  Linux',
+    '  web/viz       React  Vite  Supabase  Stripe API  matplotlib  seaborn  ggplot2  Excel',
+    '',
+    '<span class="g">PROJECTS</span>   type <span class="c">ls</span>, then <span class="c">open &lt;n&gt;</span>',
+    '<span class="g">LINKS</span>      <a href="https://github.com/rileytaylornj" target="_blank" rel="noopener">github.com/rileytaylornj</a>',
+    '           <a href="https://www.linkedin.com/in/rileyctaylor4" target="_blank" rel="noopener">linkedin.com/in/rileyctaylor4</a>',
+    '           <a href="mailto:rileytaylornj@gmail.com">rileytaylornj@gmail.com</a>'
+   ].join('\n'),
+   whoami:()=>'riley taylor: software &amp; data engineer, keeper of this shelf',
    lights:()=>{S.lights();return document.body.classList.contains('dark')?'lights off':'lights on'},
    pet:()=>{S.onPet&&S.onPet();return 'Null purrs. One ear twitches.'},
    clear:()=>{out.innerHTML='';return null},
@@ -904,7 +958,8 @@ const chartTex=ctex(256,420,(x,w,h)=>{x.fillStyle='#0b0812';x.fillRect(0,0,w,h);
   for(let i=0;i<20;i++){const v=Math.random();x.fillStyle=v<.12?'#ff3b4a':'#3cf2b0';x.fillRect(14,44+i*17,Math.random()*180+30,8)}x.fillStyle='#eadfc8';x.font='14px JetBrains Mono, monospace';x.fillText('✓ 214 passed',14,h-26);x.fillStyle='#ff3b4a';x.fillText('✗ 1 cursed',140,h-26)});
 const PC=buildPC({THREE,RoundedBoxGeometry,mergeVertices,parent:desk,brassM,woodMat,pbr,mat,glow,ctex,scrTex,chartTex,small,reduce});
 hot(PC.monitor,'monitor');hot(PC.tower,'tower');
-const lamp=group(-.95,.79,-.15,desk);
+// back-left corner, arm reaching toward the front edge so it stays clear of the monitor
+const lamp=group(-1.02,.79,-.3,desk);lamp.rotation.y=-Math.PI/2;
 cyl(.09,.1,.025,mat('#7a5a3a',.35,.8),0,.012,0,lamp);
 const arm1=box(.022,.42,.022,mat('#7a5a3a',.35,.8),.06,.21,0,lamp);arm1.rotation.z=-.3;
 const arm2=box(.022,.36,.022,mat('#7a5a3a',.35,.8),.25,.47,0,lamp);arm2.rotation.z=-1.1;
@@ -1215,22 +1270,23 @@ stage.addEventListener('pointerup',e=>{
 
 /* ---------- code on the monitor ---------- */
 const C={k:'#ff5a68',f:'#3cf2b0',s:'#f2a541',p:'#eadfc8',c:'#7d7090'};
-const code=[[['// summon the next project','c']],[['import','k'],[' { shelf } ','p'],['from','k'],[" './library'",'s']],[],
- [['async function','k'],[' conjure','f'],['(idea) {','p']],[['  const','k'],[' draft = ','p'],['await','k'],[' sketch','f'],['(idea)','p']],
- [['  while','k'],[' (!draft.works) {','p']],[['    draft = ','p'],['refactor','f'],['(draft)','p']],[['    coffee','f'],['.refill()','p']],[['  }','p']],
- [['  shelf.','p'],['add','f'],['(','p'],['bind','f'],['(draft))','p']],[['}','p']],[],[['conjure','f'],['(','p'],["'something new'",'s'],[')','p']]];
+const code=[[['// score the market, then ship it','c']],[['import','k'],[' { rsi, macd, bands } ','p'],['from','k'],[" './signals.js'",'s']],[],
+ [['async function','k'],[' scoreItem','f'],['(item) {','p']],[['  const','k'],[' prices = ','p'],['await','k'],[' db.','p'],['history','f'],['(item.id)','p']],
+ [['  const','k'],[' v = [','p'],['rsi','f'],['(prices), ','p'],['macd','f'],['(prices), ','p'],['bands','f'],['(prices)]','p']],
+ [['  if','k'],[' (v.','p'],['some','f'],['(Number.isNaN)) ','p'],['return','k'],[' skip','f'],['(item)','p']],[['  coffee','f'],['.refill()','p']],
+ [['  return','k'],[' model.','p'],['predict','f'],['(v)','p']],[['}','p']],[],[['track','f'],['(','p'],['scoreItem','f'],[', { horizons: [','p'],['30','s'],[', ','p'],['90','s'],['] })','p']]];
 let li=0,ci=0,nextType=0;
 function drawScreen(t){const x=sx,w=scr.width,h=scr.height;
   x.fillStyle='#08110e';x.fillRect(0,0,w,h);
   x.fillStyle='#0f1d18';x.fillRect(0,0,w,40);x.fillStyle='#0b1713';x.fillRect(0,40,170,h);
   [['#ff3b4a',20],['#f2a541',44],['#3cf2b0',68]].forEach(([c,cx])=>{x.fillStyle=c;x.beginPath();x.arc(cx,20,7,0,7);x.fill()});
-  x.font='18px JetBrains Mono, monospace';x.fillStyle='#a99bb5';x.fillText('grimoire.ts',190,27);x.fillStyle='#5d5370';x.fillText('ritual.rs   sigil.glsl',330,27);
-  ['▾ src','  library.ts','  grimoire.ts','  sigil.glsl','▸ spells','▸ tests','  README.md'].forEach((s,i)=>{x.fillStyle=i===2?'#3cf2b0':'#7d7090';x.fillText(s,14,74+i*28)});
+  x.font='18px JetBrains Mono, monospace';x.fillStyle='#a99bb5';x.fillText('signals.js',190,27);x.fillStyle='#5d5370';x.fillText('pipeline.py   rls.sql',320,27);
+  ['▾ src','  pipeline.py','  signals.js','  model.py','▸ migrations','▸ tests','  README.md'].forEach((s,i)=>{x.fillStyle=i===2?'#3cf2b0':'#7d7090';x.fillText(s,14,74+i*28)});
   x.font='22px JetBrains Mono, monospace';const lh=30,x0=230,y0=76;
   for(let i=0;i<=li&&i<code.length;i++){let left=i<li?1e9:ci,xx=x0;x.fillStyle='#4a4058';x.fillText(String(i+1).padStart(2),186,y0+i*lh);
     for(const [s,k] of code[i]){if(left<=0)break;const part=s.slice(0,left);left-=s.length;x.fillStyle=C[k]||'#eadfc8';x.fillText(part,xx,y0+i*lh);xx+=x.measureText(part).width}
     if(i===li&&Math.floor(t*2)%2===0){x.fillStyle='#3cf2b0';x.fillRect(xx+2,y0+i*lh-20,12,26)}}
-  x.fillStyle='#0f1d18';x.fillRect(0,h-30,w,30);x.font='16px JetBrains Mono, monospace';x.fillStyle='#3cf2b0';x.fillText('● main',14,h-9);x.fillStyle='#7d7090';x.fillText('TypeScript   Ln '+(li+1)+', Col '+(ci+1)+'   ☾ night mode',w-460,h-9);
+  x.fillStyle='#0f1d18';x.fillRect(0,h-30,w,30);x.font='16px JetBrains Mono, monospace';x.fillStyle='#3cf2b0';x.fillText('● main',14,h-9);x.fillStyle='#7d7090';x.fillText('JavaScript   Ln '+(li+1)+', Col '+(ci+1)+'   ☾ night mode',w-460,h-9);
   const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(60,242,176,.05)');g.addColorStop(1,'rgba(0,0,0,.15)');x.fillStyle=g;x.fillRect(0,0,w,h);
   scrTex.needsUpdate=true}
 function typeStep(now){const len=(code[li]||[]).reduce((a,[s])=>a+s.length,0);
