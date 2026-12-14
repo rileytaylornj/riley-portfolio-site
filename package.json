@@ -4,7 +4,8 @@
   "private": true,
   "description": "Riley's 3D studio portfolio homepage (static site, no build step)",
   "scripts": {
-    "dev": "npx --yes serve@14 -l 8000 .",
-    "start": "npx --yes serve@14 -l 8000 ."
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs",
+    "serve": "npx --yes serve@14 -l 8000 ."
   }
 }

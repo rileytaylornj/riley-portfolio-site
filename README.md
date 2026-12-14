@@ -7,7 +7,7 @@ From inside this folder (the one with package.json):
 
     npm run dev
 
-then open http://localhost:8000. This uses `npx serve` (Node.js 18+ needed; it downloads `serve` the first time).
+and your default browser opens http://localhost:8000 by itself once the server is up. This uses `npx serve` (Node.js 18+ needed; it downloads `serve` the first time). To start the server without opening a browser, use `npm run serve`.
 No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 -m http.server 8000`.
 
 
