@@ -7,12 +7,18 @@ From inside this folder (the one with package.json):
 
     npm run dev
 
-then open http://localhost:8000. This uses `npx serve` (Node.js 18+ needed; it downloads `serve` the first time).
+and your default browser opens http://localhost:8000 by itself once the server is up. This uses `npx serve` (Node.js 18+ needed; it downloads `serve` the first time). To start the server without opening a browser, use `npm run serve`.
 No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 -m http.server 8000`.
 
 
 ## v6 (2026-12-14)
 - index.html: scroll-driven room tour (hero, 01 window, 02 desk, 03 library, 04 contact) with bold overlaid text, then Selected Work, What I do, About, Contact. Copy marked <!-- EDIT --> is placeholder.
 - pc.js: occult battlestation (ornate ultrawide, tarot monitor, reliquary tower with coolant loop, rune keyboard).
-- grimoire.js: glowing grimoire books. Add a project by adding an entry to S.books in index.html (fields t, y, c colour, g glow colour, a glyph, tag, stack); it is shelved automatically.
+- grimoire.js: glowing grimoire books. Add a project by appending an entry to S.books in index.html (fields are documented above the list: t, name, y, c, g, a, tag, stack, what, hard, links); it is shelved, listed in Selected work and given links automatically.
 - fx.js: rain on the glass, lightning (click the window in the window view), synthesized ambient sound (Sound button in the menu).
+
+## v7 (2026-12-14)
+- Content filled from Riley's resume: hero, window bio, desk skills, What I do, marquee, about, contact links and the terminal `resume` command.
+- Books are now CS Lockbox (links to cslockbox.com) and the CS2 Market Analysis Bot (links to its GitHub repo), with new lock and chart glyphs. Opened books show real write-ups and link buttons.
+- Desk lamp moved to the back-left corner with its arm reaching forward, so it no longer clips through the monitor.
+- Still marked `<!-- EDIT -->`: what Riley is looking for next (About). Project years are blank until filled in.
