@@ -1,0 +1,10 @@
+{
+  "name": "riley-studio",
+  "version": "6.0.0",
+  "private": true,
+  "description": "Riley's 3D studio portfolio homepage (static site, no build step)",
+  "scripts": {
+    "dev": "npx --yes serve@14 -l 8000 .",
+    "start": "npx --yes serve@14 -l 8000 ."
+  }
+}

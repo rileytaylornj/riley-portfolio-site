@@ -1,0 +1,18 @@
+# Riley's studio
+
+## Run it locally
+The site is plain HTML and JavaScript, so there is nothing to install or build. It must be served over http (opening index.html directly won't load the 3D modules).
+
+From inside this folder (the one with package.json):
+
+    npm run dev
+
+then open http://localhost:8000. This uses `npx serve` (Node.js 18+ needed; it downloads `serve` the first time).
+No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 -m http.server 8000`.
+
+
+## v6 (2026-12-14)
+- index.html: scroll-driven room tour (hero, 01 window, 02 desk, 03 library, 04 contact) with bold overlaid text, then Selected Work, What I do, About, Contact. Copy marked <!-- EDIT --> is placeholder.
+- pc.js: occult battlestation (ornate ultrawide, tarot monitor, reliquary tower with coolant loop, rune keyboard).
+- grimoire.js: glowing grimoire books. Add a project by adding an entry to S.books in index.html (fields t, y, c colour, g glow colour, a glyph, tag, stack); it is shelved automatically.
+- fx.js: rain on the glass, lightning (click the window in the window view), synthesized ambient sound (Sound button in the menu).
