@@ -259,6 +259,39 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 #out{font:14px/1.6 var(--mono);padding:14px 16px;height:min(52svh,420px);overflow:auto;white-space:pre-wrap;color:#c9f5e4}
 #out a{color:var(--green);text-decoration:underline}#out .c{color:var(--amber)}#out .g{color:var(--green)}#out .r{color:var(--red)}
 #term form{display:flex;gap:8px;align-items:center;padding:10px 16px 16px;font:16px var(--mono);color:var(--green)}
+/* resume card: terminal-styled, laid out like a one-page CV */
+#cv{width:min(980px,calc(100vw - 24px));background:#0b0f0df5;border-color:#3cf2b055}
+#cv .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #3cf2b033;font:13px var(--mono);color:var(--dim)}
+#cv .bar i{width:11px;height:11px;border-radius:50%;background:#eadfc833}#cv .bar i:first-child{background:var(--red)}
+.cvw{padding:clamp(18px,3vw,34px);overflow:auto;max-height:calc(100svh - 80px)}
+.cvh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px;padding-bottom:20px;border-bottom:1px dashed #3cf2b044}
+.cvh h3{font:400 clamp(40px,5.4vw,72px)/.88 var(--disp);text-transform:uppercase;margin:0;letter-spacing:.01em}
+.cvh h3 .dot{color:var(--green)}
+.cvh .role{font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:10px 0 0}
+.cvh .act{display:flex;flex-wrap:wrap;gap:8px}
+.cvl{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font:13px var(--mono)}
+.cvl a{color:var(--dim);text-decoration:none;border-bottom:1px solid #eadfc833}.cvl a:hover{color:var(--green);border-color:var(--green)}
+.cvg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3.4vw,44px);margin-top:22px}
+.cvs h4{display:flex;align-items:center;gap:10px;font:600 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 10px}
+.cvs h4::before{content:'##';color:#3cf2b099}
+.cvs h4::after{content:'';flex:1;height:1px;background:#eadfc81f}
+.cvs+.cvs{margin-top:24px}
+.cvs p{margin:0;color:#d9d0bd;line-height:1.6}
+.cvx{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.cvx b{display:block;font:400 22px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;margin-bottom:6px}
+.cvx ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;color:#cfc6b4;font-size:15px;line-height:1.5}
+.cvx ul li{padding-left:18px;position:relative}.cvx ul li::before{content:'›';position:absolute;left:2px;color:var(--green);font-family:var(--mono)}
+.cvk{display:grid;gap:10px;margin:0}
+.cvk dt{font:600 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.cvk dd{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:5px}
+.cvk dd span{border:1px solid #3cf2b03a;background:#3cf2b00d;padding:5px 8px;font:600 11px var(--mono);letter-spacing:.04em;color:#c9f5e4}
+.cvp{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cvp button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #eadfc822}
+.cvp button:hover,.cvp button:focus-visible{border-color:var(--green);background:#3cf2b00f}
+.cvp .n{font:600 11px var(--mono);color:var(--red)}.cvp .t{font:400 20px/1 var(--disp);text-transform:uppercase}.cvp .m{font:11px var(--mono);color:var(--dim)}
+.cvf{margin-top:24px;padding-top:14px;border-top:1px dashed #3cf2b044;font:12px var(--mono);color:#7d7090;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.cvf .g{color:var(--green)}
+@media (max-width:760px){.cvg{grid-template-columns:1fr}}
 #cmd{flex:1;background:none;border:0;color:var(--ink);font:16px var(--mono);outline:none;min-height:36px}
 
 /* custom cursor (desktop only) */
@@ -359,7 +392,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
     <p class="kick fx"><span class="bar"></span><span data-scramble>The window — who is Riley</span></p>
     <h2 class="dh"><span class="ln"><span>A night owl</span></span><span class="ln"><span>with a compiler<span class="dot g">.</span></span></span></h2>
     <hr>
-    <p class="sub fx d2">I'm Riley Taylor, a data science graduate from the University of Rhode Island. Three summers at Novartis, a promotion to running networking services at URI, and a habit of turning repetitive work into software that runs itself.</p>
+    <p class="sub fx d2">I'm Riley Taylor. I studied data science, and I like finding the story hidden in messy data, then building the software that puts it to work: pipelines, predictive models and the apps around them.</p>
     <div class="ctas fx d3"><button class="btn mag" type="button" data-go="about">More about me <span class="ar">↓</span></button></div>
   </article>
 
@@ -444,11 +477,11 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
  <div class="wrap in2 rv">
   <div>
     <p class="kick"><span class="bar"></span><b>04</b><span data-scramble>About me</span></p>
-    <h2 class="big" id="aboutH" style="margin-top:18px"><span class="ln"><span>One desk, one cat,</span></span><span class="ln"><span>many late nights<span class="dot">.</span></span></span></h2>
+    <h2 class="big" id="aboutH" style="margin-top:18px"><span class="ln"><span>From raw data</span></span><span class="ln"><span>to real software<span class="dot">.</span></span></span></h2>
   </div>
-  <p class="body fx">I'm Riley Taylor, based in Sparta, NJ, with a B.A. in Data Science from the University of Rhode Island. I spent three summers as an End User Experience intern at Novartis, building pandas workflows and barcode-tracking automation for high-volume device deployments. At URI I went from Network Technician to Manager of Networking Services within three months, where I built the team's ticketing system and automation bot and forecast workload from historical ticket data.</p>
-  <!-- EDIT: one or two lines on what Riley is looking for next (roles, kinds of teams) -->
-  <p class="body fx ph-next">Placeholder: what I'm looking for next.</p>
+  <p class="body fx">I have a degree in data science, and the part I love most is turning messy, real-world data into something people can trust and use. That means cleaning and validating it, engineering the features that matter, building predictive models and time-series analysis in Python and SQL, and checking every prediction against what actually happened. Then I ship it: pipelines, APIs, automation and full-stack apps, deployed and monitored rather than left in a notebook.</p>
+  <!-- EDIT: Riley to confirm this line -->
+  <p class="body fx ph-next">I'm looking for roles in data science, machine learning or software engineering where models and data pipelines make it all the way to production.</p>
  </div>
 </section>
 
@@ -497,6 +530,54 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">riley@studio: ~</span><button class="x" type="button" data-close aria-label="Close" style="top:2px">×</button></div>
   <div id="out"></div>
   <form id="tform"><label for="cmd">$</label><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command"></form>
+</dialog>
+<dialog id="cv" aria-labelledby="cvName">
+  <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">riley@studio: ~/resume.md</span><button class="x" type="button" data-close aria-label="Close" style="top:2px">×</button></div>
+  <div class="cvw">
+    <header class="cvh">
+      <div>
+        <h3 id="cvName">Riley C. Taylor<span class="dot">.</span></h3>
+        <p class="role">Data science · Machine learning engineering · Data pipelines</p>
+        <ul class="cvl">
+          <li><a href="https://github.com/rileytaylornj" target="_blank" rel="noopener">github.com/rileytaylornj</a></li>
+          <li><a href="https://www.linkedin.com/in/rileyctaylor4" target="_blank" rel="noopener">linkedin.com/in/rileyctaylor4</a></li>
+          <li><a href="mailto:rileytaylornj@gmail.com">rileytaylornj@gmail.com</a></li>
+        </ul>
+      </div>
+      <div class="act">
+        <!-- downloadable resume file: assets/resume/ -->
+        <a class="btn main mag" id="cvDl" href="assets/resume/Riley_Taylor_Resume.pdf" download>Download full resume <span class="ar">↓</span></a>
+      </div>
+    </header>
+    <div class="cvg">
+      <div>
+        <section class="cvs"><h4>Summary</h4>
+          <p>Data science graduate who builds production-ready tools end to end, from data ingestion and feature engineering through deployment and monitoring. Hands-on with predictive models, data pipelines and full-stack web apps in Python, SQL and JavaScript.</p></section>
+        <section class="cvs"><h4>Experience</h4>
+          <ul class="cvx">
+            <li><b>Technical team lead</b><ul>
+              <li>Promoted to manage the team within three months</li>
+              <li>Built a ticketing system and automation bot that centralized request intake and task tracking</li>
+              <li>Predictive models on historical ticket data to forecast workload and inform staffing</li></ul></li>
+            <li><b>Enterprise IT · three summers</b><ul>
+              <li>Python (pandas) workflows and visualizations for device lifecycle and aging-asset tracking</li>
+              <li>Inventory and barcode-tracking automation; validated large datasets during high-volume deployments</li></ul></li>
+          </ul></section>
+        <section class="cvs"><h4>Education</h4><p>Degree in Data Science</p></section>
+      </div>
+      <div>
+        <section class="cvs"><h4>Skills</h4>
+          <dl class="cvk">
+            <div><dt>Languages</dt><dd><span>Python</span><span>SQL</span><span>R</span><span>JavaScript</span><span>C++</span></dd></div>
+            <div><dt>ML &amp; analytics</dt><dd><span>scikit-learn</span><span>pandas</span><span>NumPy</span><span>PySpark</span><span>Predictive modeling</span><span>Time-series</span><span>Model validation</span></dd></div>
+            <div><dt>Data &amp; deployment</dt><dd><span>PostgreSQL</span><span>MySQL</span><span>SQLite</span><span>REST APIs</span><span>Serverless</span><span>Node.js</span><span>PM2</span><span>Vercel</span><span>Git</span><span>Linux</span></dd></div>
+            <div><dt>Web &amp; viz</dt><dd><span>React</span><span>Vite</span><span>Supabase</span><span>Stripe API</span><span>matplotlib</span><span>seaborn</span><span>ggplot2</span></dd></div>
+          </dl></section>
+        <section class="cvs"><h4>Projects</h4><ol class="cvp" id="cvProj"></ol></section>
+      </div>
+    </div>
+    <p class="cvf"><span><span class="g">$</span> cat resume.md · the short version</span><span>Full details in the download</span></p>
+  </div>
 </dialog>
 <!-- page logic that does not need 3D -->
 <script>
@@ -640,36 +721,7 @@ function run(c){
    help:()=>'commands: <span class="c">ls</span>  <span class="c">open &lt;n&gt;</span>  <span class="c">resume</span>  <span class="c">whoami</span>  <span class="c">lights</span>  <span class="c">pet cat</span>  <span class="c">clear</span>',
    ls:()=>books.map((b,i)=>`  ${i+1}  ${esc(nameOf(b).padEnd(26))} ${esc(b.y||'')}`).join('\n'),
    open:()=>{if(n>=1&&n<=books.length){setTimeout(()=>{term.close();S.openBook(n-1)},250);return `opening ${esc(nameOf(books[n-1]))}…`}return '<span class="r">usage: open &lt;1-'+books.length+'&gt;</span>'},
-   resume:()=>[
-    '<span class="c">RILEY C. TAYLOR</span>  data science · machine learning engineering · data pipelines',
-    '',
-    '<span class="g">EXPERIENCE</span>',
-    '  Manager, Networking Services   University of Rhode Island   Jan 2026 – May 2026',
-    '    promoted from Network Technician within three months',
-    '    built a ticketing system and automation bot for request intake and task tracking',
-    '    predictive models on historical tickets to forecast workload and inform staffing',
-    '    led hiring, onboarding and performance management',
-    '  Network Technician             University of Rhode Island   Nov 2025 – Jan 2026',
-    '  End User Experience Intern     Novartis, East Hanover NJ    May 2023 – Aug 2025',
-    '    three consecutive summers in a global healthcare enterprise',
-    '    pandas workflows and visualizations for device lifecycle and aging-asset tracking',
-    '    inventory and barcode-tracking automation; validated large Excel datasets',
-    '',
-    '<span class="g">EDUCATION</span>',
-    '  B.A. Data Science              University of Rhode Island, Kingston RI',
-    '',
-    '<span class="g">SKILLS</span>',
-    '  languages     Python  SQL  R  JavaScript  C++',
-    '  ml/analytics  scikit-learn  pandas  NumPy  PySpark  time-series  model validation',
-    '  data/deploy   PostgreSQL  MySQL  SQLite  REST APIs  serverless functions',
-    '                Node.js  PM2  Vercel  Git  Linux',
-    '  web/viz       React  Vite  Supabase  Stripe API  matplotlib  seaborn  ggplot2  Excel',
-    '',
-    '<span class="g">PROJECTS</span>   type <span class="c">ls</span>, then <span class="c">open &lt;n&gt;</span>',
-    '<span class="g">LINKS</span>      <a href="https://github.com/rileytaylornj" target="_blank" rel="noopener">github.com/rileytaylornj</a>',
-    '           <a href="https://www.linkedin.com/in/rileyctaylor4" target="_blank" rel="noopener">linkedin.com/in/rileyctaylor4</a>',
-    '           <a href="mailto:rileytaylornj@gmail.com">rileytaylornj@gmail.com</a>'
-   ].join('\n'),
+   resume:()=>{setTimeout(()=>{term.close();S.openCV()},250);return 'opening resume.md…'},
    whoami:()=>'riley taylor: software &amp; data engineer, keeper of this shelf',
    lights:()=>{S.lights();return document.body.classList.contains('dark')?'lights off':'lights on'},
    pet:()=>{S.onPet&&S.onPet();return 'Null purrs. One ear twitches.'},
@@ -679,7 +731,13 @@ function run(c){
   if(!cmd)return;const f=R[cmd];const r=f?f():`<span class="r">${esc(cmd)}: command not found</span>`;if(r)say(r)}
 S.run=run;
 $('#tform').addEventListener('submit',e=>{e.preventDefault();const v=$('#cmd').value;$('#cmd').value='';run(v)});
-S.openResume=()=>{S.openTerm();run('resume')};
+const cv=$('#cv');
+cv.addEventListener('close',()=>S.onClose&&S.onClose());
+S.openCV=()=>{const ol=$('#cvProj');
+  ol.innerHTML=books.map((b,i)=>`<li><button type="button" data-cvbook="${i}"><span class="n">${pad2(i+1)}</span><span class="t">${esc(nameOf(b))}</span><span class="m">${esc(catOf(b))} ↗</span></button></li>`).join('');
+  ol.querySelectorAll('[data-cvbook]').forEach(btn=>btn.onclick=()=>{cv.close();S.openBook(+btn.dataset.cvbook)});
+  if(!cv.open)cv.showModal()};
+S.openResume=S.openCV;
 
 /* ---------- room tour: chapters along the scroll ---------- */
 const reduceM=matchMedia('(prefers-reduced-motion: reduce)').matches;
