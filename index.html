@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 .slash i{font-style:normal;color:var(--red);padding:0 .5em}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 18px;border:1px solid #eadfc877;border-radius:0;background:#0b0710b8;color:var(--ink);font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .5s var(--ease);backdrop-filter:blur(6px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 18px;border:1px solid #eadfc877;border-radius:0;background:#0b0710d9;color:var(--ink);font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .5s var(--ease)}
 .btn .ar{display:inline-block;font-size:15px;transition:transform .35s var(--ease)}
 .btn:hover{border-color:var(--ink);background:#eadfc81a}
 .btn:hover .ar{transform:translate(3px,-3px)}
@@ -152,7 +152,7 @@ button{font:inherit;color:inherit}
 .pin i::before,.pin i::after{content:"";position:absolute;inset:-9px;border:1px solid var(--pc);border-radius:50%;animation:ping 2.6s var(--ease) infinite;opacity:0}
 .pin i::after{animation-delay:1.3s}
 @keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.2);opacity:0}}
-.pin span{font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;padding:7px 9px;background:#0b0710cc;border:1px solid #eadfc833;backdrop-filter:blur(4px);transition:background .25s,color .25s}
+.pin span{font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;padding:7px 9px;background:#0b0710e6;border:1px solid #eadfc833;transition:background .25s,color .25s}
 .pin span b{color:var(--pc);font-weight:600}
 .pin:hover span,.pin:focus-visible span{background:var(--ink);color:#120c18}
 .pin:hover span b{color:#120c18}
@@ -858,7 +858,12 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'hig
 catch(e){S.markLoaded&&S.markLoaded();$('#load').classList.add('done');$('#nogl').style.display='grid';throw e}
 const small=Math.min(innerWidth,innerHeight)<700;
 // render scale: start at up to 1.5x (grain + bloom hide the difference from 2x on hi-dpi screens), then adapt to the GPU below
-const DPR_MAX=Math.min(devicePixelRatio,1.5),DPR_MIN=Math.min(devicePixelRatio,1)*.67;let dprNow=DPR_MAX;
+/* quality tier: 2 high, 1 medium, 0 low. Integrated / mobile GPUs start at medium; ?q=high|medium|low forces one.
+   Lights are pruned once at start (changing the light count later would recompile every material). */
+const GPU=(()=>{try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return ''}})();
+const QF=(new URLSearchParams(location.search).get('q')||'').toLowerCase(),QFORCED=QF in{high:1,medium:1,low:1};
+let tier=QFORCED?{high:2,medium:1,low:0}[QF]:(/swiftshader|llvmpipe|software/i.test(GPU)?0:/intel|uhd|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega \d+ graphics|microsoft basic/i.test(GPU)||small||(navigator.hardwareConcurrency||8)<=4?1:2);
+const DPR_MAX=Math.min(devicePixelRatio,[1,1.25,1.5][tier]),DPR_MIN=Math.min(devicePixelRatio,1)*.6;let dprNow=DPR_MAX;
 renderer.setPixelRatio(dprNow);
 
 const scene=new THREE.Scene();
@@ -998,7 +1003,7 @@ const beam=mesh(new THREE.CylinderGeometry(.9,.25,14,24,1,true),new THREE.MeshBa
 const neonTex=ctex(512,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle='#ff3b4a';x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(90,128);x.quadraticCurveTo(256,10,422,128);x.quadraticCurveTo(256,246,90,128);x.stroke();x.fillStyle='#ff3b4a';x.beginPath();x.arc(256,128,40,0,7);x.fill();[[180,200,160,240],[256,214,256,250],[332,200,352,240]].forEach(([a,b,c,d])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()})});
 const neon=mesh(new THREE.PlaneGeometry(1.4,.7),new THREE.MeshBasicMaterial({map:neonTex,blending:THREE.AdditiveBlending,transparent:true}),2.2,.15,-9.4);
 neon.material.color.setScalar(2.2);
-const neonL=new THREE.PointLight('#ff3b4a',6,5,2);neonL.position.set(2.2,.2,-8.8);scene.add(neonL);
+const neonL=new THREE.PointLight('#ff3b4a',6,5,2);neonL.userData.tierMin=1;neonL.position.set(2.2,.2,-8.8);scene.add(neonL);
 
 /* ---------- lights ---------- */
 step(55,'Hanging the lights');
@@ -1066,7 +1071,7 @@ hot(hg,'hourglass');
 const orb=group(-.05,.02,0,sh);
 cyl(.045,.06,.04,mat('#3a2530',.5,.3),0,.02,0,orb);
 sph(.075,std({color:'#0b2a22',emissive:'#3cf2b0',emissiveIntensity:.45,transparent:true,opacity:.75,roughness:.05,metalness:.1}),0,.11,0,orb,32);
-const orbL=new THREE.PointLight('#3cf2b0',.8,1.2,2);orbL.position.set(0,.11,.05);orb.add(orbL);
+const orbL=new THREE.PointLight('#3cf2b0',.8,1.2,2);orbL.userData.tierMin=2;orbL.position.set(0,.11,.05);orb.add(orbL);
 const orbIn=new THREE.Group();orbIn.position.set(0,.11,0);orb.add(orbIn);
 {const gm=glow('#9ff2cf',3);[[0,-.04,0,.04],[0,-.01,.03,.03],[0,0,-.03,.02]].forEach(([a,b,d,e])=>{const L=Math.hypot(d-a,e-b);const m=box(.004,L,.004,gm,(a+d)/2,(b+e)/2,0,orbIn);m.rotation.z=-Math.atan2(d-a,e-b)});[[0,-.04],[0,.04],[.03,.03],[-.03,.02]].forEach(([x,y])=>sph(.008,gm,x,y,0,orbIn,8))}
 hot(orb,'orb');
@@ -1169,7 +1174,7 @@ const sm=(r,x,y,z,sx,sy,sz,p=cat)=>{const m=sph(r,catM,x,y,z,p,28);m.scale.set(s
  const tailC=new THREE.CatmullRomCurve3([[-.2,.06,0],[-.24,.03,.12],[-.1,.02,.2],[.08,.02,.19],[.16,.03,.12]].map(v=>new THREE.Vector3(...v)));
  mesh(new THREE.TubeGeometry(tailC,32,.022,10),catM,0,0,0,cat);cat.userData.head=head}
 hot(cat,'cat');
-const catL=new THREE.PointLight('#ffd6a0',.35,1.4,2);catL.position.set(.62,1.0,.45);bed.add(catL);
+const catL=new THREE.PointLight('#ffd6a0',.35,1.4,2);catL.userData.tierMin=2;catL.position.set(.62,1.0,.45);bed.add(catL);
 
 const rug=mesh(new THREE.PlaneGeometry(2.6,2.6),pbr('rug_occult',[1,1]),.2,.008,-.3);rug.rotation.x=-Math.PI/2;rug.scale.y=.7;
 {const pz=group(-3.4,0,-.2);pz.rotation.y=.5;box(.42,.04,.42,mat('#5a4636',.9),0,.02,0,pz);const lid=box(.42,.008,.42,mat('#6a5a50',.9,0,{map:ctex(128,128,(x)=>{x.fillStyle='#c09a6a';x.fillRect(0,0,128,128);x.fillStyle='#ff3b4a';x.font='700 22px Cinzel, serif';x.fillText('PIZZA',26,70);x.fillStyle='rgba(90,50,20,.3)';x.beginPath();x.arc(90,90,18,0,7);x.fill()})}),0,.2,-.2,pz);lid.rotation.x=-1.1;
@@ -1245,7 +1250,8 @@ scene.traverse(o=>{if(!o.isMesh)return;const m=Array.isArray(o.material)?o.mater
   const lit=(m.emissiveIntensity||0)>1||m.transparent||m.isMeshBasicMaterial;o.castShadow=!lit;o.receiveShadow=!m.isMeshBasicMaterial});
 
 /* ---------- light + post (render.js) ---------- */
-const LK=setupLook({THREE,renderer,scene,camera,stage,small});
+const LK=setupLook({THREE,renderer,scene,camera,stage,small});LK.setQuality(tier);
+scene.traverse(o=>{if(o.isLight&&o.userData.tierMin>tier)o.visible=false});
 const FX=setupFX({THREE,scene,camera,LK,WX0,WX1,WY0,WY1,WCX,BZ,small,reduce,renderer,canvas});S.fx=FX;
 {const sb=document.getElementById('sndBtn');if(sb)sb.addEventListener('click',()=>{const on=FX.audio.toggle();sb.setAttribute('aria-pressed',on);sb.textContent=on?'Sound on':'Sound off'})}
 document.getElementById('cmd')?.addEventListener('keydown',()=>FX.audio.ui('type'));
@@ -1371,17 +1377,22 @@ new ResizeObserver(resize).observe(stage);resize();
 S.claimLoop&&S.claimLoop();
 /* dynamic resolution: if the last ~1.5s averaged under ~48fps, render fewer pixels (15% steps); creep back up when
    there is headroom, but not back to a level that just proved too slow (that block lifts after a minute). Only measured while the room is on screen. */
-const AQ={last:0,sum:0,n:0,cool:0,ceil:Infinity,ceilT:0};S.quality=()=>({dpr:+dprNow.toFixed(3),min:DPR_MIN,max:DPR_MAX});
+const AQ={last:0,sum:0,n:0,cool:0,ceil:Infinity,ceilT:0};S.quality=()=>({dpr:+dprNow.toFixed(3),min:DPR_MIN,max:DPR_MAX,tier:LK.quality,gpu:GPU});
 function adapt(now,vis){const ms=now-AQ.last;AQ.last=now;
   if(!vis||ms>250||now<4000||now<AQ.cool){AQ.sum=AQ.n=0;return}
   AQ.sum+=ms;if(++AQ.n<90)return;const avg=AQ.sum/AQ.n;AQ.sum=AQ.n=0;let next=dprNow;
+  if(avg>21&&dprNow<=DPR_MIN+1e-3&&LK.quality>0&&!QFORCED){LK.setQuality(LK.quality-1);resize();AQ.cool=now+2000;return}   // already at the floor: shed post effects instead
   if(avg>21&&dprNow>DPR_MIN+1e-3){AQ.ceil=dprNow;AQ.ceilT=now+60000;next=Math.max(DPR_MIN,dprNow*.85)}
   else if(avg<17.6&&dprNow<DPR_MAX-1e-3){const up=Math.min(DPR_MAX,dprNow/.85);if(up<AQ.ceil-1e-3||now>AQ.ceilT)next=up}
   if(next!==dprNow){dprNow=next;renderer.setPixelRatio(dprNow);resize();AQ.cool=now+2000}}
+/* ?fps: a small readout so slow machines can report real numbers */
+const FPS=/[?&]fps\b/.test(location.search)?(()=>{const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;font:600 11px/1.45 ui-monospace,monospace;color:#3cf2b0;background:#000c;padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
+  let n=0,acc=0,worst=0,t0=performance.now(),last=t0;return now=>{const ms=now-last;last=now;n++;acc+=ms;worst=Math.max(worst,ms);if(now-t0<500)return;
+  el.textContent=`${(1000*n/acc).toFixed(0)} fps  avg ${(acc/n).toFixed(1)} ms  worst ${worst.toFixed(0)} ms\nscale ${dprNow.toFixed(2)}x  quality ${['low','medium','high'][LK.quality]}${QFORCED?' (forced)':''}\n${GPU.slice(0,60)}`;n=acc=worst=0;t0=now}})():null;
 function loop(){
   const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;frame++;
   S.pageFrame&&S.pageFrame(performance.now());
-  const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden);
+  const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden);if(FPS)FPS(performance.now());
   // camera target from scroll: scrubbed spline, or (reduced motion) a cut to the nearest chapter
   if(reduce)tgt.fov=stopAt(S.chapter,tgt.p,tgt.t);
   else tgt.fov=pathAt(S.tourP,tgt.p,tgt.t);
@@ -1424,6 +1435,8 @@ function loop(){
 step(97,'Opening the curtains');
 drawScreen(0);
 if(matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe to enter';
+// compile every material up front (behind the loading screen) so scrolling to the desk or shelf doesn't stall on shader compiles
+try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,8000))])}catch(e){}
 window.__ready=true;
 loop();
 </script>
