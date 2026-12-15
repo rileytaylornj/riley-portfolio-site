@@ -1121,13 +1121,16 @@ const pot=group(.3,.02,0,sh);
  pot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
 hot(pot,'potion');
 const flames=[];const flameTex=glowTex('rgba(255,210,140,1)','rgba(255,140,40,0)');const haloTex=glowTex('rgba(255,170,80,.25)');
-function candle(p,x,y,z,h=.12,r=.025,light=false){const g=group(x,y,z,p);cyl(r,r*1.05,h,mat('#eadfc8',.7,0,{emissive:'#f2a541',emissiveIntensity:.08}),0,h/2,0,g,16);
+const smokeTex=glowTex('rgba(190,182,200,.55)');
+function candle(p,x,y,z,h=.12,r=.025,light=false){const g=group(x,y,z,p);const wax=cyl(r,r*1.05,h,mat('#eadfc8',.7,0,{emissive:'#f2a541',emissiveIntensity:.08}),0,h/2,0,g,16).material;
   for(let i=0;i<3;i++){const d=sph(r*.3,mat('#eadfc8',.6),Math.cos(i*2)*r,h-R(.005,h*.5),Math.sin(i*2)*r,g,8);d.scale.y=2.2}
   const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));f.scale.set(.035,.07,1);f.position.y=h+.035;g.add(f);
   const core=sph(.007,glow('#fff1c8',8),0,h+.022,0,g,8);core.scale.y=2;
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));halo.scale.set(.35,.35,1);halo.position.y=h+.04;g.add(halo);
   let L=null;if(light){L=new THREE.PointLight('#ffa64a',1.2,2.5,2);L.position.y=h+.08;g.add(L)}
-  flames.push({f,L,ph:rnd()*10});return g}
+  // lights-off: a thin smoke wisp curls up from the wick for a few seconds (hidden the rest of the time)
+  const smoke=[];for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));s.visible=false;s.position.y=h+.03;g.add(s);smoke.push(s)}
+  flames.push({f,L,core,halo,wax,smoke,h,ph:rnd()*10,k:1,on:1,at:0,sm:-1,dl:R(0,.55)});return g}
 candle(sh,.75,.02,0,.14,.028,true);candle(sh,.66,.02,.04,.08,.02);
 const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(.03,.02,.035,.06,0,.09);leafShape.bezierCurveTo(-.035,.06,-.03,.02,0,0);
 const leafG=new THREE.ShapeGeometry(leafShape,6);
@@ -1262,7 +1265,7 @@ candle(scene,-1.05,0,-2.25,.16,.035,true);
 
 /* ---------- walls: string lights, clock, plants, guitar ---------- */
 step(92,'Stringing the fairy lights');
-const bulbs=[];{const bm=glow('#ffcf7a',2.2);for(let k=0;k<3;k++){const x0=[-3.9,-1.3,1.3][k],x1=x0+2.6;for(let i=0;i<=13;i++){const t=i/13;const x=x0+(x1-x0)*t,y=3.0-Math.sin(t*Math.PI)*.22;bulbs.push(sph(.018,bm,x,y,BZ+.12,scene,8))}
+const bulbs=[],bulbM=glow('#ffcf7a',2.2);{const bm=bulbM;for(let k=0;k<3;k++){const x0=[-3.9,-1.3,1.3][k],x1=x0+2.6;for(let i=0;i<=13;i++){const t=i/13;const x=x0+(x1-x0)*t,y=3.0-Math.sin(t*Math.PI)*.22;bulbs.push(sph(.018,bm,x,y,BZ+.12,scene,8))}
   const c=new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>new THREE.Vector3(x0+(x1-x0)*t,3.0-Math.sin(t*Math.PI)*.22+.02,BZ+.12)));mesh(new THREE.TubeGeometry(c,30,.003,4),mat('#111'))}}
 const clock=group(3.98,2.2,-.6);clock.rotation.y=-Math.PI/2;
 {const face=cyl(.24,.24,.03,mat('#eadfc8',.7),0,0,0,clock,48);face.rotation.x=Math.PI/2;
@@ -1340,6 +1343,32 @@ S.onBook=i=>{pulled=i;window.dispatchEvent(new CustomEvent('room:book',{detail:i
 S.onResume=()=>{pulled=-2};
 S.onClose=()=>{pulled=-1;window.dispatchEvent(new CustomEvent('room:close'))};
 S.onLights=dark=>{lightsOn=!dark;LK.setLightsOn(lightsOn)};
+/* lights off: every candle is snuffed (a staggered ripple, each leaving a smoke wisp and a dying ember), the fairy string
+   and desk lamp fade out (render.js). Lights on: flames catch again one by one. Moon, city, rain and the magic glows stay. */
+const CORE=new THREE.Color('#fff1c8'),EMBER=new THREE.Color('#ff5a1a');
+function updateCandles(t,dt){
+  const want=lightsOn?1:0,lk=LK.lightK;
+  bulbM.emissiveIntensity=2.2*lk;
+  for(const c of flames){
+    if(c.on!==want){c.on=want;c.at=t+(reduce?0:c.dl*(want?1.6:1))}
+    if(t>=c.at){
+      if(want)c.k=reduce?1:Math.min(1,c.k+dt*(c.k<.3?1.2:3));                        // catches slowly, then blooms
+      else if(c.k>0){if(c.k>.5&&!reduce)c.sm=0;c.k=reduce?0:Math.max(0,c.k-dt*9)}}  // snuffed fast
+    const k=c.k,n=Math.sin(t*9+c.ph)*.5+Math.sin(t*23+c.ph*2)*.3+Math.sin(t*3.1+c.ph)*.2;
+    const lit=k>.001;c.f.visible=c.halo.visible=lit;
+    if(lit){const kk=k*k;
+      if(!reduce){c.f.scale.set((.035+n*.004)*(.3+.7*k),(.07+n*.012)*kk,1);c.f.material.opacity=(.85+n*.15)*k}else{c.f.scale.set(.035,.07*kk,1);c.f.material.opacity=k}
+      c.halo.material.opacity=kk}
+    // the wick keeps a red ember for a moment after the flame dies
+    const em=c.sm>=0?Math.max(0,1-c.sm/1.4):0;
+    c.core.material.emissive.copy(EMBER).lerp(CORE,k);c.core.material.emissiveIntensity=8*k+1.6*em*(1-k);c.core.visible=k>.001||em>0;
+    c.wax.emissiveIntensity=.08*k;
+    if(c.L)c.L.intensity=LK.candle*(1.2+n*.35)*k*k;
+    if(c.sm>=0){c.sm+=dt;const T=c.sm;
+      c.smoke.forEach((s,i)=>{const u=(T-i*.35)/2.6;if(u<=0||u>=1){s.visible=false;return}s.visible=true;
+        s.position.set(Math.sin(T*2.2+i*1.7+c.ph)*.012*u*3,c.h+.03+u*.32,Math.cos(T*1.6+i)*.006*u*3);
+        s.scale.set(.02+u*.07,.05+u*.12,1);s.material.opacity=Math.sin(Math.min(1,u*4)*Math.PI*.5)*(1-u)*.38});
+      if(T>3.4){c.sm=-1;c.smoke.forEach(s=>s.visible=false)}}}}
 S.onPet=()=>{catPurr=2};
 
 /* ---------- interaction ---------- */
@@ -1444,8 +1473,7 @@ function loop(){
   if(Math.abs(camera.fov-cam.fov)>.01){camera.fov=cam.fov;camera.updateProjectionMatrix()}
   S.camPos=camera.position;
   if(vis){
-  for(const c of flames){const n=Math.sin(t*9+c.ph)*.5+Math.sin(t*23+c.ph*2)*.3+Math.sin(t*3.1+c.ph)*.2;
-    if(!reduce){c.f.scale.set(.035+n*.004,.07+n*.012,1);c.f.material.opacity=.85+n*.15}if(c.L)c.L.intensity=LK.candle*(1.2+n*.35)}
+  updateCandles(t,dt);
   if(!reduce&&performance.now()>nextType)typeStep(performance.now());
   {const k=li*4096+ci*2+(Math.floor(t*2)&1);if(k!==scrKey){scrKey=k;drawScreen(t)}}   // redraw + re-upload the monitor only when the text or cursor changes
   GB.items.forEach(it=>{it.setHover(hover===it.group);const o=it.book===pulled?1:0;it._o=(it._o||0)+(o-(it._o||0))*(reduce?1:Math.min(1,dt*2.5));it.open(it._o)});GB.update(t,dt);

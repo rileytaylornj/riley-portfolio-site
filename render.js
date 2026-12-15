@@ -4,7 +4,7 @@
     const look = setupLook({THREE, renderer, scene, camera, stage, small});
     look.composer.render(dt)   // or just look.render(dt)
     look.update(dt, t)         // every frame, before render
-    look.setLightsOn(bool)     // desk lamp / fairy lights toggle
+    look.setLightsOn(bool)     // lights toggle: desk lamp, fairy string, candle bounce (candles themselves: index.html); look.lightK = 0..1 fade
     look.setView(name, target) // 'home'|'desk'|'shelf'|'window'; target = THREE.Vector3 the camera looks at (DoF focus)
     look.resize(w, h)          // CSS pixels of the canvas
 */
@@ -404,18 +404,21 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   function update(dt, t) {
     time = t; frame++;
     // lights on/off fade
-    lightK += ((lightsOn ? 1 : 0) - lightK) * Math.min(1, dt * 6);
+    lightK += ((lightsOn ? 1 : 0) - lightK) * Math.min(1, dt * (lightsOn ? 3 : 5)); if (Math.abs(lightK - (lightsOn ? 1 : 0)) < 1e-3) lightK = lightsOn ? 1 : 0;
     lamp.intensity = lampBase * lightK;
     lampBounce.intensity = L.lampBounce.intensity * lightK;
-    fairy.forEach((f, i) => f.intensity = L.fairy.intensity * (.25 + .75 * lightK) * (1 + Math.sin(t * 1.3 + i * 2) * .04));
-    if (bulbMat) bulbMat.emissiveIntensity = .2 + 6 * lightK;
-    fill.intensity = L.fill.intensity * (.6 + .4 * lightK);
+    // lights off = the lamp, fairy string and candle bounce go fully dark; moon, sky, city and the green spire stay
+    fairy.forEach((f, i) => f.intensity = L.fairy.intensity * lightK * (1 + Math.sin(t * 1.3 + i * 2) * .04));
+    if (bulbMat) bulbMat.emissiveIntensity = 6 * lightK;
+    fill.intensity = L.fill.intensity * (.5 + .5 * lightK);
+    shelfFill.intensity = L.shelfFill.intensity * lightK;
+    scene.environmentIntensity = L.envIntensity * (.55 + .45 * lightK);   // the env map has warm lamp/fairy/candle panels baked in
     // spire pulse (was spill.intensity)
     spire.intensity = L.spire.intensity * (1 + Math.sin(t * .8) * .18);
     // static shadow maps refresh slowly (cat/books are nowhere near the moon shaft edges)
     if (frame % 90 === 0) {moon.shadow.needsUpdate = true; spire.shadow.needsUpdate = true;}
     // the lamp pool only changes when a desk prop lifts on hover: a refresh every 3rd frame is indistinguishable and saves two of every three VSM renders + blurs
-    if (frame % Q.lampEvery === 0) lamp.shadow.needsUpdate = true;
+    if (frame % Q.lampEvery === 0 && lightK > 0) lamp.shadow.needsUpdate = true;   // no lamp, no shadow work
     // DoF
     dofAmt += (dofTarget - dofAmt) * Math.min(1, dt * 3);
     focusDist = camera.position.distanceTo(focusPt);
@@ -493,6 +496,6 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   const composer = {render, setSize: resize};
   const look = {composer, render, update, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
     lights: {moon, sky, spire, lamp, lampBounce, fairy, fill, shelfFill, floorBounce, hemi}, ao, bloom,
-    get candle() {return L.candle}};
+    get candle() {return L.candle}, get lightK() {return lightK}};
   return look;
 }
