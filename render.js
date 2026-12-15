@@ -478,12 +478,12 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
 
   /* ---------- quality tiers (2 high, 1 medium, 0 low) ----------
      Only post effects and update rates change here, so switching never recompiles the scene's materials.
-     medium: no AO, shorter god-ray march, lamp shadow every 6th frame, 2x MSAA
-     low:    also no god rays or DoF, lamp shadow every 20th frame, no MSAA */
+     medium: no AO, shorter god-ray march, lamp shadow every 6th frame
+     low:    also no god rays or DoF, lamp shadow every 20th frame, 2x MSAA */
   const Q = {level: 2, ao: true, vol: true, dof: true, lampEvery: 3, msaa: 4};
   function setQuality(level) {
     level = Math.max(0, Math.min(2, level | 0)); Q.level = level;
-    Q.ao = level >= 2; Q.vol = level >= 1; Q.dof = level >= 1; Q.lampEvery = [20, 6, 3][level]; Q.msaa = [0, 2, 4][level];
+    Q.ao = level >= 2; Q.vol = level >= 1; Q.dof = level >= 1; Q.lampEvery = [20, 6, 3][level]; Q.msaa = [2, 4, 4][level];   // keep edges smooth on every tier
     const steps = small ? 14 : level >= 2 ? 24 : 14;
     if (volM.defines.STEPS !== steps) {volM.defines.STEPS = steps; volM.needsUpdate = true;}
     const p = pr(), ms = Math.min(Q.msaa, p >= 1.4 ? 2 : 4);

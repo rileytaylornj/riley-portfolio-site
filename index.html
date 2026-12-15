@@ -859,13 +859,13 @@ let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
 catch(e){S.markLoaded&&S.markLoaded();$('#load').classList.add('done');$('#nogl').style.display='grid';throw e}
 const small=Math.min(innerWidth,innerHeight)<700;
-// render scale: start at up to 1.5x (grain + bloom hide the difference from 2x on hi-dpi screens), then adapt to the GPU below
 /* quality tier: 2 high, 1 medium, 0 low. Integrated / mobile GPUs start at medium; ?q=high|medium|low forces one.
    Lights are pruned once at start (changing the light count later would recompile every material). */
 const GPU=(()=>{try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return ''}})();
 const QF=(new URLSearchParams(location.search).get('q')||'').toLowerCase(),QFORCED=QF in{high:1,medium:1,low:1};
 let tier=QFORCED?{high:2,medium:1,low:0}[QF]:(/swiftshader|llvmpipe|software/i.test(GPU)?0:/intel|uhd|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega \d+ graphics|microsoft basic/i.test(GPU)||small||(navigator.hardwareConcurrency||8)<=4?1:2);
-const DPR_MAX=Math.min(devicePixelRatio,[1,1.25,1.5][tier]),DPR_MIN=Math.min(devicePixelRatio,1)*.6;let dprNow=DPR_MAX;
+// never render below the screen's native resolution (that reads as blur); on hi-dpi screens weaker tiers stop at 1.5x
+const DPR_MAX=Math.min(devicePixelRatio,[1.5,1.5,2][tier]),DPR_MIN=Math.min(devicePixelRatio,1);let dprNow=DPR_MAX;
 renderer.setPixelRatio(dprNow);
 
 const scene=new THREE.Scene();
