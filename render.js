@@ -144,7 +144,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   const fairy = [-2.6, 0, 2.6].map(x => pl(L.fairy.color, L.fairy.intensity, 2.4, x, 2.82, -2.25));                             // fairy strings
   const fill = pl(L.fill.color, L.fill.intensity, 9, 0.6, 2.1, 2.6);                                                             // plum bounce from the room behind camera
   const shelfFill = pl(L.shelfFill.color, L.shelfFill.intensity, 3.2, 2.95, 1.95, -1.0);                                           // shelf face
-  const floorBounce = pl(L.floorBounce.color, L.floorBounce.intensity, 3, 0.7, 0.15, 0.2);                                       // moonlit floor patch
+  const floorBounce = pl(L.floorBounce.color, L.floorBounce.intensity, 3, 0.7, 0.15, 0.2); floorBounce.userData.tierMin = 2;                                       // moonlit floor patch
   const hemi = new THREE.HemisphereLight(L.hemi.sky, L.hemi.ground, L.hemi.intensity); rig.add(hemi);
 
   /* ---------- shadow flags tuned for VSM ---------- */
@@ -415,7 +415,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
     // static shadow maps refresh slowly (cat/books are nowhere near the moon shaft edges)
     if (frame % 90 === 0) {moon.shadow.needsUpdate = true; spire.shadow.needsUpdate = true;}
     // the lamp pool only changes when a desk prop lifts on hover: a refresh every 3rd frame is indistinguishable and saves two of every three VSM renders + blurs
-    if (frame % 3 === 0) lamp.shadow.needsUpdate = true;
+    if (frame % Q.lampEvery === 0) lamp.shadow.needsUpdate = true;
     // DoF
     dofAmt += (dofTarget - dofAmt) * Math.min(1, dt * 3);
     focusDist = camera.position.distanceTo(focusPt);
@@ -434,7 +434,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
     du.moonMap.value = u.moonMap.value; du.moonM.value.copy(u.moonM.value); du.moonCone.value.copy(u.moonCone.value); du.moonCol.value.copy(u.moonCol.value);
     du.lampMap.value = u.lampMap.value; du.lampM.value.copy(u.lampM.value); du.lampCone.value.copy(u.lampCone.value); du.lampDirU.value.copy(u.lampDirU.value); du.lampCol.value.copy(u.lampCol.value);
     const f = finalM.uniforms;
-    f.time.value = time; f.exposure.value = L.exposure; f.saturation.value = L.saturation; f.contrast.value = L.contrast;
+    f.time.value = time; f.exposure.value = L.exposure * (Q.vol ? 1 : 1.1);   // without the god-ray haze the room reads darker f.saturation.value = L.saturation; f.contrast.value = L.contrast;
     f.vignette.value = L.vignette; f.grain.value = L.grain; f.ca.value = L.chromatic; f.teal.value = L.teal;
     const k = H / 1080;
     dofM.uniforms.focus.value = focusDist; dofM.uniforms.aperture.value = L.dofAperture * k * dofAmt; dofM.uniforms.maxR.value = L.dofMax * k * dofAmt;
@@ -450,11 +450,11 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
     syncUniforms();
     let cur = sceneRT;
     // 2. AO
-    if (ao) {ao.render(renderer, hdrA, sceneRT); cur = hdrA;}
+    if (ao && Q.ao) {ao.render(renderer, hdrA, sceneRT); cur = hdrA;}
     // 3. volumetrics
-    if (L.fogDensity > 0) {pass(volM, volRT); pass(volAddM, cur);}
+    if (Q.vol && L.fogDensity > 0) {pass(volM, volRT); pass(volAddM, cur);}
     // 4. DoF
-    if (!small && dofAmt > .02) {dofM.uniforms.tColor.value = cur.texture; const dst = cur === hdrA ? hdrB : hdrA; pass(dofM, dst); cur = dst;}
+    if (!small && Q.dof && dofAmt > .02) {dofM.uniforms.tColor.value = cur.texture; const dst = cur === hdrA ? hdrB : hdrA; pass(dofM, dst); cur = dst;}
     // 5. bloom (adds into cur)
     bloom.render(renderer, null, cur, 0, false);
     // 6. grade to screen
@@ -466,7 +466,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   function resize(w, h) {
     const p = pr(); W = Math.max(2, Math.floor(w * p)); H = Math.max(2, Math.floor(h * p));
     // 4x MSAA on a hi-dpi HDR target is a lot of bandwidth for little gain: 2x is enough once pixels are small
-    const ms = p >= 1.4 ? 2 : 4; if (sceneRT.samples !== ms) {sceneRT.samples = ms; sceneRT.dispose();}
+    const ms = Math.min(Q.msaa, p >= 1.4 ? 2 : 4); if (sceneRT.samples !== ms) {sceneRT.samples = ms; sceneRT.dispose();}
     sceneRT.setSize(W, H); hdrA.setSize(W, H); hdrB.setSize(W, H);
     // god rays are soft by nature: march at half CSS resolution (not half device resolution), then blur-upsample
     const vp = Math.min(p, 1), vw = Math.ceil(w * vp / 2), vh = Math.ceil(h * vp / 2); volRT.setSize(vw, vh);
@@ -476,8 +476,22 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
     finalM.uniforms.res.value.set(W, H); dofM.uniforms.res.value.set(W, H);
   }
 
+  /* ---------- quality tiers (2 high, 1 medium, 0 low) ----------
+     Only post effects and update rates change here, so switching never recompiles the scene's materials.
+     medium: no AO, shorter god-ray march, lamp shadow every 6th frame, 2x MSAA
+     low:    also no god rays or DoF, lamp shadow every 20th frame, no MSAA */
+  const Q = {level: 2, ao: true, vol: true, dof: true, lampEvery: 3, msaa: 4};
+  function setQuality(level) {
+    level = Math.max(0, Math.min(2, level | 0)); Q.level = level;
+    Q.ao = level >= 2; Q.vol = level >= 1; Q.dof = level >= 1; Q.lampEvery = [20, 6, 3][level]; Q.msaa = [0, 2, 4][level];
+    const steps = small ? 14 : level >= 2 ? 24 : 14;
+    if (volM.defines.STEPS !== steps) {volM.defines.STEPS = steps; volM.needsUpdate = true;}
+    const p = pr(), ms = Math.min(Q.msaa, p >= 1.4 ? 2 : 4);
+    if (sceneRT.samples !== ms) {sceneRT.samples = ms; sceneRT.dispose();}
+    return level;
+  }
   const composer = {render, setSize: resize};
-  const look = {composer, render, update, setLightsOn, setView, resize, params: L,
+  const look = {composer, render, update, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
     lights: {moon, sky, spire, lamp, lampBounce, fairy, fill, shelfFill, floorBounce, hemi}, ao, bloom,
     get candle() {return L.candle}};
   return look;
