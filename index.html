@@ -725,7 +725,7 @@ function run(c){
    resume:()=>{setTimeout(()=>{term.close();S.openCV()},250);return 'opening resume.md…'},
    whoami:()=>'riley taylor: software &amp; data engineer, keeper of this shelf',
    lights:()=>{S.lights();return document.body.classList.contains('dark')?'lights off':'lights on'},
-   pet:()=>{S.onPet&&S.onPet();return 'Null purrs. One ear twitches.'},
+   pet:()=>esc((S.onPet&&S.onPet())||'Null purrs.'),
    clear:()=>{out.innerHTML='';return null},
    sudo:()=>'<span class="r">permission denied: the cat is root</span>'
   };
@@ -1170,19 +1170,104 @@ const bed=group(.2,0,-1.98);
  const thM=new THREE.MeshPhysicalMaterial({map:blTex,roughness:.9,sheen:1,sheenColor:new THREE.Color('#8a5a6a'),sheenRoughness:.6});
  const th=group(-.6,.505,.02,bed);rbox(.62,.05,.84,.02,thM,0,0,0,th);rbox(.62,.03,.12,.015,thM,0,-.06,.43,th).rotation.x=.25}
 {const ob=group(-.05,.53,.16,bed);ob.rotation.y=.4;[-1,1].forEach(s=>{const pg=rbox(.15,.012,.2,.003,mat('#eadfc8',.9),s*.075,0,0,ob);pg.rotation.z=s*.08})}
-// the cat: charcoal fur with a sheen rim so it reads against the linen; click to pet
+// the cat (Null): a soft shadow of a black cat. Near-black fur with a cool moonlit rim so he still reads in the dark room,
+// big glowing eyes, and a handful of little reactions when petted (click him, or `pet cat` in the terminal).
 const cat=group(.62,.505,0.04,bed);cat.rotation.y=-.5;
-const catM=new THREE.MeshPhysicalMaterial({color:'#1d1922',roughness:.75,sheen:1,sheenColor:new THREE.Color('#b9a8c9'),sheenRoughness:.45});
-const sm=(r,x,y,z,sx,sy,sz,p=cat)=>{const m=sph(r,catM,x,y,z,p,28);m.scale.set(sx,sy,sz);return m};
-{sm(.15,0,.09,0,1.3,.62,.95);sm(.1,-.12,.08,.05,1,.8,1);sm(.085,.15,.1,0,1,1,1);
- const head=group(.24,.19,.03,cat);sm(.078,0,0,0,1,.92,1.05,head);sm(.035,.065,-.02,0,1,.75,1.1,head);
- sph(.008,mat('#c98a96',.5),.098,-.008,0,head,10);
- [-1,1].forEach(s=>{const e=mesh(new THREE.ConeGeometry(.032,.07,4),catM,-.005,.07,s*.042,head);e.rotation.x=s*.32;e.rotation.y=Math.PI/4;
-   const inner=mesh(new THREE.ConeGeometry(.02,.05,4),mat('#5a3a48',.8),.006,.065,s*.042,head);inner.rotation.x=s*.32;inner.rotation.y=Math.PI/4});
- [-1,1].forEach(s=>sm(.03,.2,.015,s*.06,1.6,.5,.8));
- const eyeM=glow('#3cf2b0',5);const eyeL=sph(.014,eyeM,.066,.018,.03,head,10),eyeR=sph(.014,eyeM,.066,.018,-.03,head,10);eyeL.scale.y=eyeR.scale.y=.6;cat.userData.eyes=[eyeL,eyeR];
- const tailC=new THREE.CatmullRomCurve3([[-.2,.06,0],[-.24,.03,.12],[-.1,.02,.2],[.08,.02,.19],[.16,.03,.12]].map(v=>new THREE.Vector3(...v)));
- mesh(new THREE.TubeGeometry(tailC,32,.022,10),catM,0,0,0,cat);cat.userData.head=head}
+const catRim={value:new THREE.Color('#7c84c4').multiplyScalar(.075)};
+const catM=new THREE.MeshPhysicalMaterial({color:'#050408',roughness:.92,sheen:.2,sheenColor:new THREE.Color('#1c1b2a'),sheenRoughness:.6});
+// fresnel rim added to emission: the silhouette edge glows faintly, the body stays inky
+catM.onBeforeCompile=s=>{s.uniforms.catRim=catRim;
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 catRim;')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float f=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);f*=f;totalEmissiveRadiance+=catRim*(f*f);}')};
+catM.customProgramCacheKey=()=>'catRim';
+const bod=group(0,0,0,cat);
+const sm=(r,x,y,z,sx,sy,sz,p=bod)=>{const m=sph(r,catM,x,y,z,p,28);m.scale.set(sx,sy,sz);return m};
+const CAT=(()=>{
+ sm(.15,0,.09,0,1.3,.62,.95);sm(.1,-.12,.08,.05,1,.8,1);sm(.085,.15,.1,0,1,1,1);
+ const paws=[-1,1].map(s=>{const p=sm(.03,.175,.018,s*.058,2.1,.55,.8,cat);p.userData.b=p.position.clone();return p});
+ // head: round skull, soft cheeks, a small muzzle (cute, not canine)
+ const head=group(.24,.19,.03,cat),hb=head.position.clone();
+ sm(.08,0,0,0,1,.9,1.08,head);[-1,1].forEach(s=>sm(.042,.03,-.028,s*.036,1,.78,1,head));sm(.026,.058,-.024,0,1,.7,1.3,head);
+ sph(.0065,mat('#4a2834',.5),.083,-.013,0,head,10);
+ const ears=[-1,1].map(s=>{const pv=group(-.012,.052,s*.04,head);pv.rotation.x=s*.38;
+   const e=mesh(new THREE.ConeGeometry(.032,.064,14),catM,0,.03,0,pv);e.scale.x=.5;
+   const inn=mesh(new THREE.ConeGeometry(.02,.042,12),mat('#24131c',.8),.007,.024,0,pv);inn.scale.x=.3;return pv});
+ // whiskers: faint pale hairs that catch the light
+ {const wv=[];[-1,1].forEach(s=>[-.01,0,.01].forEach(d=>{wv.push(.07,-.022,s*.018, .085,-.02+d*1.6,s*.085)}));
+  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wv,3));
+  head.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:'#bdb6d8',transparent:true,opacity:.16,depthWrite:false})))}
+ // eyes: amber-gold almonds with a soft halo; pupils widen when he's happy
+ const eyeM=glow('#ffc24d',3),pupM=new THREE.MeshBasicMaterial({color:'#000'}),halo=glowTex('rgba(255,184,70,.55)');
+ const pupils=[],eyes=[-1,1].map(s=>{const g=group(.067,.014,s*.031,head);g.rotation.y=-s*.38;
+   sph(.018,eyeM,0,0,0,g,16).scale.set(.42,.82,1);
+   const p=sph(.012,pupM,.0062,0,0,g,12);p.scale.set(.25,.88,.35);pupils.push(p);
+   sph(.0032,glow('#fff6e0',7),.0085,.0055,.004,g,8);
+   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));h.scale.set(.075,.06,1);h.position.x=.012;g.add(h);
+   return g});
+ // tail: a tapered tube, re-shaped only while it moves
+ const TB=[[-.2,.06,0],[-.24,.03,.12],[-.1,.02,.2],[.08,.02,.19],[.16,.03,.12]].map(v=>new THREE.Vector3(...v)),TP=TB.map(v=>v.clone());
+ const TC=new THREE.CatmullRomCurve3(TP);TC.arcLengthDivisions=60;
+ const TS=36,TR=10,tailG=new THREE.TubeGeometry(TC,TS,.024,TR),tail=mesh(tailG,catM,0,0,0,cat);tail.frustumCulled=false;
+ const tip=sm(.024*.62,0,0,0,1,1,1,cat),P=new THREE.Vector3();let tsw=9,tli=9;
+ function setTail(sw,li){if(Math.abs(sw-tsw)+Math.abs(li-tli)<.0015)return;tsw=sw;tli=li;
+   TB.forEach((b,i)=>{const s=i/(TB.length-1),l=Math.hypot(b.x,b.z),w=sw*s*s;TP[i].set(b.x+b.x/l*w,b.y+li*s*s,b.z+b.z/l*w)});TC.updateArcLengths();
+   const g=new THREE.TubeGeometry(TC,TS,.024,TR),src=g.attributes.position,dst=tailG.attributes.position;
+   for(let i=0;i<=TS;i++){TC.getPointAt(i/TS,P);const k=1-.38*Math.pow(i/TS,1.4);
+     for(let j=0;j<=TR;j++){const v=i*(TR+1)+j;dst.setXYZ(v,P.x+(src.getX(v)-P.x)*k,P.y+(src.getY(v)-P.y)*k,P.z+(src.getZ(v)-P.z)*k)}}
+   tailG.attributes.normal.array.set(g.attributes.normal.array);dst.needsUpdate=tailG.attributes.normal.needsUpdate=true;g.dispose();tip.position.copy(P)}
+ setTail(0,0);
+ // floating hearts and sparkles (small additive sprites, pooled)
+ const heartTex=ctex(64,64,x=>{x.translate(32,33);x.shadowColor='#ff3d6e';x.shadowBlur=9;x.fillStyle='#ff8fae';x.beginPath();x.moveTo(0,15);x.bezierCurveTo(-27,-3,-13,-25,0,-10);x.bezierCurveTo(13,-25,27,-3,0,15);x.fill()});
+ const sparkTex=ctex(64,64,x=>{x.translate(32,32);x.shadowColor='#ffb347';x.shadowBlur=8;x.fillStyle='#ffe2a6';x.beginPath();
+   for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?5:26;x.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}x.fill()});
+ const pool=[...Array(12)].map(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.visible=false;scene.add(s);return {s,age:0,life:0}});
+ const HP=new THREE.Vector3();
+ function spawn(kind,n){head.getWorldPosition(HP);for(let i=0;i<n;i++){const q=pool.find(q=>!q.s.visible)||pool.reduce((a,b)=>a.age/a.life>b.age/b.life?a:b);
+   q.s.material.map=kind==='heart'?heartTex:sparkTex;q.kind=kind;q.age=-i*.12;q.life=kind==='heart'?1.7:1.1;q.ph=Math.random()*6;q.v=reduce?0:.1+Math.random()*.06;
+   q.size=kind==='heart'?.038+Math.random()*.012:.026+Math.random()*.014;
+   const sp=kind==='heart'?.035:.11;q.s.position.set(HP.x+(Math.random()-.5)*sp,HP.y+.07+Math.random()*.03,HP.z+(Math.random()-.5)*sp);q.s.visible=true;q.s.scale.setScalar(.0001)}}
+ const RX={ear:[1.1,'Null flicks an ear and starts to purr.'],tail:[1.9,'Null swishes his tail, very pleased.'],blink:[2.1,'Null gives you a slow blink. In cat, that means he loves you.'],
+   nuzzle:[2.1,'Null nuzzles into your hand.'],stretch:[2.7,'Null does a big, luxurious stretch.'],knead:[2.3,'Null makes biscuits on the blanket.'],loaf:[3,'Null has reached maximum purr.']};
+ const busy=['Null is still purring.','Null leans into it.','Purr level rising.','Null approves.'];
+ let now=0,t0=0,cur=null,last='',side=1,pets=[],purr=0,heartAt=-9,blinkAt=3,flickAt=6,flick=0,flickSide=1,hovS=0,queued=0;
+ function parts(dt){
+  for(const q of pool){if(!q.s.visible)continue;q.age+=dt;if(q.age<0)continue;const a=q.age/q.life;if(a>=1){q.s.visible=false;continue}
+     q.s.position.y+=q.v*dt;q.s.position.x+=Math.sin(q.age*4+q.ph)*.012*dt;
+     const pop=Math.min(1,a*6),tw=q.kind==='spark'?.6+.4*Math.sin(q.age*20+q.ph):1;
+     q.s.scale.setScalar(q.size*pop*(q.kind==='heart'?1+.08*Math.sin(q.age*9):tw));q.s.material.opacity=Math.min(1,(1-a)*2.5)*tw}}
+ const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+ function pet(){const t=now;purr=Math.min(3,purr+1);pets=pets.filter(p=>t-p<5);pets.push(t);
+   if(t-heartAt>.2){heartAt=t;spawn('heart',Math.random()<.4?2:1)}
+   if(cur){if(pets.length>=6&&cur.k!=='loaf'){queued=1;pets=[]}return busy[Math.random()*busy.length|0]}
+   let k;if(pets.length>=6){k='loaf';pets=[];spawn('spark',6)}
+   else{const ks=Object.keys(RX).filter(x=>x!=='loaf'&&x!==last);k=ks[Math.random()*ks.length|0];if(Math.random()<.35)spawn('spark',2)}
+   last=k;side=Math.random()<.5?-1:1;if(!reduce){cur={k,d:RX[k][0]};t0=t}return RX[k][1]}
+ function update(t,dt,hov){now=t;
+   const u=cur?Math.min(1,(t-t0)/cur.d):1;if(cur&&u>=1){cur=null;if(queued){queued=0;last='loaf';cur={k:'loaf',d:RX.loaf[0]};t0=t;spawn('spark',6)}}const k=cur?cur.k:'',env=cur?Math.sin(Math.PI*u):0,e2=env*env;
+   purr=Math.max(0,purr-dt*.35);hovS+=((hov?1:0)-hovS)*Math.min(1,dt*6);
+   parts(dt);if(reduce){eyes.forEach(e=>e.scale.y=.85);return}
+   const st=k==='stretch'?e2:0,kn=k==='knead'?ss(env*2.5):0;
+   bod.scale.set(1+.09*st,1+Math.sin(t*1.6)*.025*(1+purr*.5)-.07*st,1);
+   paws.forEach((p,i)=>{const b=p.userData.b,ph=Math.sin(t*8+i*Math.PI);p.position.set(b.x+.045*st+kn*.01*ph,b.y+kn*.016*Math.max(0,ph),b.z)});
+   // head: idle sway, perks up on hover; nuzzle rolls side to side, stretch lifts the chin
+   head.rotation.x=k==='nuzzle'?Math.sin(u*Math.PI*4)*.3*env:0;
+   head.rotation.z=Math.sin(t*.4)*.04+hovS*.05+(k==='nuzzle'?.16*env:0)+.3*st-(k==='loaf'?.08*env:0);
+   head.rotation.y=k==='nuzzle'?Math.sin(u*Math.PI*2)*.12*env:0;
+   head.position.set(hb.x+.04*st,hb.y+(k==='nuzzle'?.018*env:0)+.012*st,hb.z);
+   // ears: random idle flicks, a double twitch when petted, folded back while nuzzling
+   if(t>flickAt){flick=1;flickSide=Math.random()<.5?-1:1;flickAt=t+5+Math.random()*8}flick=Math.max(0,flick-dt*2.5);
+   ears.forEach((e,i)=>{const s=i?1:-1;let a=0;if(s===flickSide)a+=Math.sin((1-flick)*Math.PI*3)*.35*flick;if(k==='ear'&&s===side)a+=Math.sin(u*Math.PI*6)*.55*(1-u);
+     e.rotation.z=-a-(k==='nuzzle'||k==='loaf'?.4*env:0);e.rotation.x=s*(.38+.1*hovS)});
+   // eyes: open wider on hover, quick idle blinks, slow blink / bliss squints on pet
+   let open=.82+.18*hovS;if(t>blinkAt){const b=(t-blinkAt)/.2;if(b>=1)blinkAt=t+3+Math.random()*4;else open=Math.min(open,Math.abs(b*2-1))}
+   if(k==='blink')open=Math.min(open,1-.95*ss(u<.4?u/.35:u<.62?1:1-(u-.62)/.36));
+   if(k==='stretch'||k==='knead'||k==='loaf')open=Math.min(open,1-(k==='knead'?.6:.92)*ss(env*2));
+   eyes.forEach(e=>{e.scale.y+=(Math.max(.06,open)-e.scale.y)*Math.min(1,dt*18)});
+   const dil=.35+.45*Math.max(hovS,Math.min(1,purr));pupils.forEach(p=>p.scale.z+=(dil-p.scale.z)*Math.min(1,dt*4));
+   // tail: lazy idle sway, a swish with the tip lifted on pet
+   setTail(Math.sin(t*.9)*.012+(k==='tail'?Math.sin(u*Math.PI*5)*.06*env:0)+(k==='loaf'?Math.sin(t*5)*.025*env:0),(k==='tail'?.05*env:0)+.03*st);
+}
+ cat.userData.head=head;return {pet,update}})();
 hot(cat,'cat');
 const catL=new THREE.PointLight('#ffd6a0',.35,1.4,2);catL.userData.tierMin=2;catL.position.set(.62,1.0,.45);bed.add(catL);
 
@@ -1305,7 +1390,7 @@ function pathAt(p,oP,oT){const C=S.CH;
 const cam={p:new THREE.Vector3(...views.home.p),t:new THREE.Vector3(...views.home.t),fov:50};
 const tgt={p:cam.p.clone(),t:cam.t.clone(),fov:50};
 let view='home';
-let pulled=-1,catPurr=0,lightsOn=true;
+let pulled=-1,lightsOn=true;
 // hooks: S.openBook(i) -> S.onBook(i); closing a dialog -> S.onClose()
 S.onBook=i=>{pulled=i;window.dispatchEvent(new CustomEvent('room:book',{detail:i}));if(S.stageVis&&S.tourP<.97&&S.held!=='shelf')S.toChapter('shelf')};
 S.onResume=()=>{pulled=-2};
@@ -1337,11 +1422,11 @@ function updateCandles(t,dt){
         s.position.set(Math.sin(T*2.2+i*1.7+c.ph)*.012*u*3,c.h+.03+u*.32,Math.cos(T*1.6+i)*.006*u*3);
         s.scale.set(.02+u*.07,.05+u*.12,1);s.material.opacity=Math.sin(Math.min(1,u*4)*Math.PI*.5)*(1-u)*.38});
       if(T>3.4){c.sm=-1;c.smoke.forEach(s=>s.visible=false)}}}}
-S.onPet=()=>{catPurr=2};
+S.onPet=()=>CAT.pet();
 
 /* ---------- interaction ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),look=new THREE.Vector2(),lookT=new THREE.Vector2();
-let hover=null,drag=null;
+let hover=null,drag=null,catTipT=0;const catTip0=S.tips.cat;
 function pick(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
   const hit=ray.intersectObjects(hotRoots,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.hot)o=o.parent;return o}
 stage.addEventListener('pointermove',e=>{
@@ -1362,7 +1447,7 @@ stage.addEventListener('pointerup',e=>{
   if(k==='resume'){pulled=-2;S.toChapter('shelf',()=>S.openResume());return}
   if(k==='monitor'||k==='tower'){S.toChapter('desk',()=>S.openTerm());return}
   if(k==='lamp'){S.lights();return}
-  if(k==='cat'){S.onPet&&S.onPet()}
+  if(k==='cat'){const m=S.onPet&&S.onPet();if(m){S.tips.cat=['Null',m];clearTimeout(catTipT);catTipT=setTimeout(()=>{S.tips.cat=catTip0},4500)}}
   if(k==='window'){if(S.held==='window')FX.flash();else S.toChapter('window');return}
   S.showTip(k,e.clientX,e.clientY);
   if(e.pointerType!=='mouse')setTimeout(S.hideTip,2600)});
@@ -1447,15 +1532,13 @@ function loop(){
   GB.items.forEach(it=>{it.setHover(hover===it.group);const o=it.book===pulled?1:0;it._o=(it._o||0)+(o-(it._o||0))*(reduce?1:Math.min(1,dt*2.5));it.open(it._o)});GB.update(t,dt);
   bookMeshes.forEach(g=>{const isP=(g.userData.hot==='book'&&g.userData.book===pulled)||(g.userData.hot==='resume'&&pulled===-2);const isH=hover===g;
     const z=g.userData.home.z+(isP?.22:isH?.07:0);g.position.z+=(z-g.position.z)*.15;const ry=isP?-.35:0;g.rotation.y+=(ry-g.rotation.y)*.12;const ty=g.userData.home.y+(isP?.04:0);g.position.y+=(ty-g.position.y)*.15});
+  CAT.update(t,dt,hover===cat);
   hotRoots.forEach(o=>{const k=o.userData.hot;if(k==='book'||k==='resume'||k==='window'||k==='board'||k==='sigil'||k==='clock'||o===cat)return;if(o.userData.y0===undefined)o.userData.y0=o.position.y;const ty=o.userData.y0+(hover===o?.025:0);o.position.y+=(ty-o.position.y)*.2});
   if(!reduce){
     ring.rotation.z=-t*.08;orbIn.rotation.y=t*.7;sig.rotation.z=t*.15;sig2.rotation.z=-t*.25;
     beam.material.opacity=.1+Math.sin(t*.8)*.03;
     neon.material.opacity=Math.random()<.008?.2:1;neonL.intensity=neon.material.opacity*6;
     steam.forEach((s,i)=>{const p=((t*.35+i/4)%1);s.position.set(Math.sin(t+i)*.015,.12+p*.18,0);s.material.opacity=Math.sin(p*Math.PI)*.5;s.scale.setScalar(.05+p*.1)});
-    const br=1+Math.sin(t*1.6)*.03*(1+catPurr);cat.scale.set(1,br,1);catPurr=Math.max(0,catPurr-dt*.4);
-    cat.userData.head.rotation.z=Math.sin(t*.4)*.05;
-    const open=(hover===cat||catPurr>0)?1:(Math.sin(t*.3)>.97?1:.45);cat.userData.eyes.forEach(e=>e.scale.y+=(open-e.scale.y)*.2);
     if(frame%6===0){const b=bulbs[(Math.random()*bulbs.length)|0];b.scale.setScalar(Math.random()<.5?.7:1)}
   }
   if(frame%30===1){const d=new Date();const m=d.getMinutes()+d.getSeconds()/60,h=(d.getHours()%12)+m/60;clock.userData.m.rotation.z=-m/60*Math.PI*2;clock.userData.h.rotation.z=-h/12*Math.PI*2}
