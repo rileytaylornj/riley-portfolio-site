@@ -245,6 +245,9 @@ dialog{background:#150e1c;color:var(--ink);border:1px solid #eadfc833;border-rad
 dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 .dlg{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;padding:28px}
 .cover canvas{width:100%;height:auto;display:block;box-shadow:0 18px 30px #000a}
+.toy{margin:22px 0 0}.toy canvas{width:100%;height:auto;aspect-ratio:300/260;display:block;touch-action:none;user-select:none;-webkit-user-select:none;outline:0}
+.toy canvas:focus-visible{box-shadow:0 0 0 2px var(--green)}
+.toy figcaption{font:600 10px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:8px}.toy figcaption b{color:var(--amber);font-weight:600}
 .dlg h3{font:400 clamp(40px,5vw,64px)/.9 var(--disp);text-transform:uppercase;margin:8px 0 10px}
 .meta{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;padding:0;list-style:none}
@@ -331,7 +334,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   .pin span{font-size:9.5px;padding:6px 7px}
   .slash.hs{display:none}
   .shead .more{display:none}
-  .dlg{grid-template-columns:1fr;padding:20px}.cover{max-width:200px;margin:0 auto}
+  .dlg{grid-template-columns:1fr;padding:20px}.cover{max-width:200px;margin:0 auto}.toy{max-width:340px;margin:22px auto 0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -513,7 +516,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 <dialog id="bookDlg" aria-labelledby="bTitle">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <div class="dlg">
-    <div class="cover" id="bCover"></div>
+    <div class="lcol"><div class="cover" id="bCover"></div><figure class="toy" id="bToy" hidden></figure></div>
     <div>
       <div class="meta" id="bMeta"></div>
       <h3 id="bTitle"></h3>
@@ -581,6 +584,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   </div>
 </dialog>
 <!-- page logic that does not need 3D -->
+<script src="fidget.js"></script>
 <script>
 window.S={};
 {
@@ -593,23 +597,30 @@ S.esc=esc;
    name  full title for the page (optional, defaults to t)
    y     year (optional; leave '' to hide it)
    c     leather colour · g glow colour
-   a     glyph: lock chart eye rings moons circuit stars waves dots tri
+   a     glyph: lock chart net eye rings moons circuit stars waves dots tri
+   toy   fidget toy inside the opened book: lock candles tickets (see fidget.js)
    tag   one-line summary · stack  tech used
    what / hard  paragraphs shown when the book is opened
    links [{l:'Label', u:'https://…'}]  buttons inside the opened book */
 const books=S.books=[
- {t:'CS Lockbox',y:'',c:'#4a1a26',g:'#3cf2b0',a:'lock',
+ {t:'CS Lockbox',y:'',c:'#4a1a26',g:'#3cf2b0',a:'lock',toy:'lock',
   tag:'A freemium web app for tracking the value of a CS2 item portfolio and simulating case openings.',
   stack:['React','Vite','Supabase (PostgreSQL)','Stripe','Vercel'],
   what:'A freemium web app, built and deployed end to end, for tracking the value of a Counter-Strike 2 item portfolio and simulating case openings. Live Steam and CSFloat pricing comes in through serverless functions that keep credentials on the server, and Stripe webhooks manage each subscription’s status.',
   hard:'Steam rate-limits requests coming from shared serverless IPs, so I built a caching layer to absorb it. Free-tier limits and data security are enforced in the database itself, with PostgreSQL row-level security, triggers and SECURITY DEFINER functions. Along the way I tracked down and fixed a silent data-loss bug in edit handling.',
   links:[{l:'Visit cslockbox.com',u:'https://cslockbox.com'}]},
- {t:'CS2 Market Bot',name:'CS2 Market Analysis Bot',y:'',c:'#1c2a3c',g:'#f2a541',a:'chart',
+ {t:'CS2 Market Bot',name:'CS2 Market Analysis Bot',y:'',c:'#1c2a3c',g:'#f2a541',a:'chart',toy:'candles',
   tag:'An analytics service that scores CS2 marketplace items with technical indicators and delivers insights through Discord.',
   stack:['Node.js','SQLite','PM2','Linux'],
   what:'A deployed analytics service that scores Counter-Strike 2 marketplace items with technical indicators (RSI, MACD, Bollinger Bands, OBV, EMA) and delivers the insights through Discord. An Elo-based win-probability model adds event-driven insights on top.',
   hard:'Knowing whether a signal is any good. I engineered a 39-feature signal vector and a tracking pipeline that scores every prediction against what actually happened at 30-day and 90-day horizons. Volatility data was noisy, so I filtered low-price and low-volume outliers, capped per-item volatility and switched to median aggregation.',
-  links:[{l:'Source on GitHub',u:'https://github.com/rileytaylornj/Market-analysis-bot'}]}
+  links:[{l:'Source on GitHub',u:'https://github.com/rileytaylornj/Market-analysis-bot'}]},
+ {t:'Ticket Bot',name:'Networking Team Bot',y:'',c:'#16302a',g:'#ff3b4a',a:'net',toy:'tickets',cat:'Automation / Forecasting',
+  tag:'A ticketing system and automation bot that gave a networking team one place to file, track and plan its work.',
+  stack:['Ticketing','Automation','Predictive modeling'],
+  what:'A ticketing system and automation bot, designed and built for a networking team, that centralized request intake and task tracking. With every request in one queue, the team could see what was open and what was done, which made its work more visible and more efficient.',
+  hard:'Turning the queue into a plan. With every request in one place, the historical ticket data became something to learn from, and I built predictive models on it to forecast workload demand and inform staffing decisions.',
+  links:[]}
 ];
 const nameOf=b=>b.name||b.t;S.nameOf=nameOf;
 /* spine and cover art, drawn on 2D canvas so the 3D books and the list share it */
@@ -632,6 +643,10 @@ function glyph(x,a,cx,cy,s){
     // candles: [x, body top, body bottom, wick top, wick bottom, up?]
     [[-.27,.12,.32,.04,.38,0],[-.07,-.02,.2,-.1,.26,1],[.13,-.08,.06,-.14,.12,0],[.33,-.42,-.12,-.5,-.04,1]].forEach(([dx,t,bt,wt,wb,up])=>{
       x.beginPath();x.moveTo(cx+s*dx,cy+s*wt);x.lineTo(cx+s*dx,cy+s*wb);ln(cr);x.fillStyle=up?'#3cf2b0':am;x.fillRect(cx+s*(dx-.06),cy+s*t,s*.12,s*(bt-t))})}
+  if(a==='net'){const nd=[[0,-.5],[.46,-.08],[.28,.46],[-.28,.46],[-.46,-.08]].map(([u,v])=>[cx+u*s,cy+v*s]);
+    x.beginPath();nd.forEach(([X,Y],i)=>i?x.lineTo(X,Y):x.moveTo(X,Y));x.closePath();ln(am);
+    x.beginPath();nd.forEach(([X,Y])=>{x.moveTo(cx,cy);x.lineTo(X,Y)});ln(cr);
+    nd.forEach(([X,Y])=>{circ(X,Y,s*.075);fl(cr)});circ(cx,cy,s*.15);ln('#3cf2b0');circ(cx,cy,s*.07);fl('#ff3b4a')}
   if(a==='tri'){x.beginPath();x.moveTo(cx,cy-s*.6);x.lineTo(cx+s*.42,cy+s*.12);x.lineTo(cx-s*.42,cy+s*.12);x.closePath();ln(cr);x.beginPath();x.moveTo(cx,cy+s*.6);x.lineTo(cx+s*.42,cy-s*.12);x.lineTo(cx-s*.42,cy-s*.12);x.closePath();ln(am);circ(cx,cy,s*.09);fl(cr)}
 }
 function stipple(x,w,h,n,a){x.fillStyle=`rgba(234,223,200,${a})`;for(let i=0;i<n;i++){x.fillRect(Math.random()*w,Math.random()*h,1.4,1.4)}}
@@ -680,7 +695,7 @@ S.tips={
  skull:['Yorick, on headphones','Listening to lo-fi since the last deploy.'],
  hourglass:['O(n log n)','Good enough for most sorting. Time well spent.'],
  orb:['Seer of branches','Shows every timeline of the repo. Most of them were merged.'],
- potion:['Coffee','The only dependency that never gets updated.'],
+ potion:['Energy drinks','Two empties and one open. The build runs on taurine.'],
  tower:['The machine','Hums in spectral green. Click the monitor to talk to it.'],
  monitor:['Terminal','Click to sit down and open a working terminal.'],
  lamp:['Desk lamp','Click to switch the room lights.'],
@@ -706,10 +721,11 @@ S.openBook=function(i){cur=(i+books.length)%books.length;const b=books[cur];
   $('#bWhat').textContent=b.what||'';$('#bHard').textContent=b.hard||'';
   const L=(b.links||[]).filter(k=>/^https?:\/\//.test(k.u));
   $('#bLinks').innerHTML=L.length?L.map((k,j)=>`<a class="btn${j?'':' main'}" href="${esc(k.u)}" target="_blank" rel="noopener">${esc(k.l)} <span class="ar">↗</span></a>`).join(''):'<a class="btn" aria-disabled="true">Links coming soon</a>';
+  window.Fidget&&Fidget.mount($('#bToy'),b.toy);
   S.onBook&&S.onBook(cur);
   if(!dlg.open)dlg.showModal()};
 $('#prev').onclick=()=>S.openBook(cur-1);$('#next').onclick=()=>S.openBook(cur+1);
-dlg.addEventListener('close',()=>S.onClose&&S.onClose());
+dlg.addEventListener('close',()=>{window.Fidget&&Fidget.stop();S.onClose&&S.onClose()});
 term.addEventListener('close',()=>S.onClose&&S.onClose());
 document.addEventListener('keydown',e=>{if(dlg.open&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))S.openBook(cur+(e.key==='ArrowRight'?1:-1))});
 const out=$('#out');
@@ -1083,10 +1099,26 @@ const orbIn=new THREE.Group();orbIn.position.set(0,.11,0);orb.add(orbIn);
 {const gm=glow('#9ff2cf',3);[[0,-.04,0,.04],[0,-.01,.03,.03],[0,0,-.03,.02]].forEach(([a,b,d,e])=>{const L=Math.hypot(d-a,e-b);const m=box(.004,L,.004,gm,(a+d)/2,(b+e)/2,0,orbIn);m.rotation.z=-Math.atan2(d-a,e-b)});[[0,-.04],[0,.04],[.03,.03],[-.03,.02]].forEach(([x,y])=>sph(.008,gm,x,y,0,orbIn,8))}
 hot(orb,'orb');
 const pot=group(.3,.02,0,sh);
-{const prof=[[0,0],[.045,0],[.05,.02],[.05,.07],[.02,.11],[.016,.14],[.02,.15]].map(([a,b])=>new THREE.Vector2(a,b));
- [['#6b2a20',0,'COFFEE'],['#2a5a4a',.13,''],['#4a2a6a',-.12,'']].forEach(([c,dx,l],i)=>{const g=group(dx,0,i?-.04:0,pot);g.scale.setScalar(i?.7:1);
-  mesh(new THREE.LatheGeometry(prof,20),std({color:c,transparent:true,opacity:.8,roughness:.1,emissive:c,emissiveIntensity:.35}),0,0,0,g);cyl(.014,.014,.025,mat('#7a5a3a',.8),0,.16,0,g,10);
-  if(l){mesh(new THREE.PlaneGeometry(.06,.035),mat('#fff',.9,0,{map:ctex(128,72,(x)=>{x.fillStyle='#eadfc8';x.fillRect(0,0,128,72);x.fillStyle='#2a1d3a';x.font='700 22px JetBrains Mono, monospace';x.fillText(l,10,46)})}),0,.05,.051,g)}})}
+/* energy drink cans (made-up brands): one open, one empty, one crushed on its side */
+{const canTex=(base,acc,name,sub)=>ctex(256,128,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);
+   const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,255,255,.08)');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.25)');x.fillStyle=g;x.fillRect(0,0,w,h);
+   x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.moveTo(0,14);x.lineTo(w,14);x.moveTo(0,h-14);x.lineTo(w,h-14);x.stroke();
+   // bolt-sigil, front and back
+   [64,192].forEach(cx=>{x.save();x.translate(cx,h/2);x.fillStyle=acc;x.shadowColor=acc;x.shadowBlur=10;x.beginPath();x.moveTo(6,-36);x.lineTo(-14,4);x.lineTo(-1,4);x.lineTo(-8,36);x.lineTo(14,-6);x.lineTo(1,-6);x.closePath();x.fill();x.restore()});
+   x.fillStyle='#eadfc8';x.font='800 26px JetBrains Mono, monospace';x.textAlign='center';x.fillText(name,128,h/2+4);
+   x.fillStyle=acc;x.font='600 11px JetBrains Mono, monospace';x.fillText(sub,128,h/2+24)});
+ const alu=mat('#b9b4c2',.3,.9),rimG=new THREE.CylinderGeometry(.0255,.026,.006,28);
+ function can(base,acc,name,sub){const g=new THREE.Group(),h=.122,r=.027;
+  const lab=canTex(base,acc,name,sub);
+  mesh(new THREE.CylinderGeometry(r,r,h,32,1,true),std({map:lab,roughness:.35,metalness:.55,emissive:acc,emissiveIntensity:.04}),0,h/2+.008,0,g);
+  // tapered neck, lid, rim and pull tab in bare aluminium
+  mesh(new THREE.CylinderGeometry(.0225,r,.012,32),alu,0,h+.014,0,g);mesh(new THREE.CylinderGeometry(r,.023,.008,32),alu,0,.004,0,g);
+  mesh(rimG,alu,0,h+.021,0,g);mesh(new THREE.CircleGeometry(.021,28),alu,0,h+.0215,0,g).rotation.x=-Math.PI/2;
+  const tab=box(.012,.0015,.02,alu,0,h+.023,.004,g);return {g,tab,h}}
+ const a=can('#0d0b10','#3cf2b0','HEX','ZERO SUGAR');a.g.position.set(.02,0,.01);a.g.rotation.y=-.5;pot.add(a.g);a.tab.rotation.x=-.9;a.tab.position.y+=.004; // open: tab lifted
+ const b=can('#2a0d12','#ff3b4a','VOLT','DOUBLE SHOT');b.g.position.set(-.1,0,-.05);b.g.rotation.y=.9;pot.add(b.g);
+ const c=can('#14101e','#f2a541','HEX','MANGO');c.g.scale.set(1,.72,1);c.g.position.set(.12,.027,-.03);c.g.rotation.set(0,.4,Math.PI/2);pot.add(c.g); // crushed, on its side
+ pot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
 hot(pot,'potion');
 const flames=[];const flameTex=glowTex('rgba(255,210,140,1)','rgba(255,140,40,0)');const haloTex=glowTex('rgba(255,170,80,.25)');
 const smokeTex=glowTex('rgba(190,182,200,.55)');
@@ -1457,7 +1489,7 @@ const C={k:'#ff5a68',f:'#3cf2b0',s:'#f2a541',p:'#eadfc8',c:'#7d7090'};
 const code=[[['// score the market, then ship it','c']],[['import','k'],[' { rsi, macd, bands } ','p'],['from','k'],[" './signals.js'",'s']],[],
  [['async function','k'],[' scoreItem','f'],['(item) {','p']],[['  const','k'],[' prices = ','p'],['await','k'],[' db.','p'],['history','f'],['(item.id)','p']],
  [['  const','k'],[' v = [','p'],['rsi','f'],['(prices), ','p'],['macd','f'],['(prices), ','p'],['bands','f'],['(prices)]','p']],
- [['  if','k'],[' (v.','p'],['some','f'],['(Number.isNaN)) ','p'],['return','k'],[' skip','f'],['(item)','p']],[['  coffee','f'],['.refill()','p']],
+ [['  if','k'],[' (v.','p'],['some','f'],['(Number.isNaN)) ','p'],['return','k'],[' skip','f'],['(item)','p']],[['  energy','f'],['.crack()','p']],
  [['  return','k'],[' model.','p'],['predict','f'],['(v)','p']],[['}','p']],[],[['track','f'],['(','p'],['scoreItem','f'],[', { horizons: [','p'],['30','s'],[', ','p'],['90','s'],['] })','p']]];
 let li=0,ci=0,nextType=0,scrKey=-1;
 function drawScreen(t){const x=sx,w=scr.width,h=scr.height;

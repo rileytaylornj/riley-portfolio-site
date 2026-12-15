@@ -14,7 +14,8 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 ## v6 (2026-12-14)
 - index.html: scroll-driven room tour (hero, 01 window, 02 desk, 03 library, 04 contact) with bold overlaid text, then Selected Work, What I do, About, Contact. Copy marked <!-- EDIT --> is placeholder.
 - pc.js: occult battlestation (ornate ultrawide, tarot monitor, reliquary tower with coolant loop, rune keyboard).
-- grimoire.js: glowing grimoire books. Add a project by appending an entry to S.books in index.html (fields are documented above the list: t, name, y, c, g, a, tag, stack, what, hard, links); it is shelved, listed in Selected work and given links automatically.
+- grimoire.js: glowing grimoire books. Add a project by appending an entry to S.books in index.html (fields are documented above the list: t, name, y, c, g, a, toy, tag, stack, what, hard, links); it is shelved, listed in Selected work and given links automatically.
+- fidget.js: the small interactive toy under each opened book's cover (toy:'lock' dial and case reel, 'candles' draggable price chart with RSI and Bollinger bands, 'tickets' ticket-triage board with a workload forecast).
 - fx.js: rain on the glass, lightning (click the window in the window view). The site has no sound.
 - Escape closes an open book, resume, terminal or menu; with nothing open it glides back to the top of the page.
 
