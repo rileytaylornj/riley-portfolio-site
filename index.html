@@ -705,7 +705,6 @@ S.tips={
  duck:['Debugging duck','Explain the bug to the duck. The duck already knows.'],
  mug:['{ } mug','Holds coffee or JSON, depending on the hour.'],
  slot:['The next book','An empty space on the shelf, saved for whatever gets built next.'],
- cat:['Null','The studio cat. Click to pet.'],
  resume:['Resume','The thick one on the top shelf. Click to read it.']
 };
 const tip=$('#tip');
@@ -1238,6 +1237,10 @@ const CAT=(()=>{
    sph(.0032,glow('#fff6e0',7),.0085,.0055,.004,g,8);
    const h=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));h.scale.set(.075,.06,1);h.position.x=.012;g.add(h);
    return g});
+ // happy face on every pet: ^ ^ eyes (glowing arcs that replace the almonds) and a little tongue blep
+ const happy=[-1,1].map(s=>{const g=group(.069,.012,s*.031,head);g.rotation.y=-s*.38;
+   const a=mesh(new THREE.TorusGeometry(.011,.0034,6,16,Math.PI),eyeM,0,-.004,0,g);a.rotation.y=Math.PI/2;g.scale.setScalar(.001);g.visible=false;return g});
+ const tongue=sph(.012,mat('#d9677f',.45),.074,-.044,0,head,12);tongue.scale.set(.001,.001,.001);tongue.visible=false;
  // tail: a tapered tube, re-shaped only while it moves
  const TB=[[-.2,.06,0],[-.24,.03,.12],[-.1,.02,.2],[.08,.02,.19],[.16,.03,.12]].map(v=>new THREE.Vector3(...v)),TP=TB.map(v=>v.clone());
  const TC=new THREE.CatmullRomCurve3(TP);TC.arcLengthDivisions=60;
@@ -1263,14 +1266,14 @@ const CAT=(()=>{
  const RX={ear:[1.1,'Null flicks an ear and starts to purr.'],tail:[1.9,'Null swishes his tail, very pleased.'],blink:[2.1,'Null gives you a slow blink. In cat, that means he loves you.'],
    nuzzle:[2.1,'Null nuzzles into your hand.'],stretch:[2.7,'Null does a big, luxurious stretch.'],knead:[2.3,'Null makes biscuits on the blanket.'],loaf:[3,'Null has reached maximum purr.']};
  const busy=['Null is still purring.','Null leans into it.','Purr level rising.','Null approves.'];
- let now=0,t0=0,cur=null,last='',side=1,pets=[],purr=0,heartAt=-9,blinkAt=3,flickAt=6,flick=0,flickSide=1,hovS=0,queued=0;
+ let now=0,t0=0,cur=null,last='',side=1,pets=[],purr=0,heartAt=-9,blinkAt=3,flickAt=6,flick=0,flickSide=1,hovS=0,queued=0,face=0;
  function parts(dt){
   for(const q of pool){if(!q.s.visible)continue;q.age+=dt;if(q.age<0)continue;const a=q.age/q.life;if(a>=1){q.s.visible=false;continue}
      q.s.position.y+=q.v*dt;q.s.position.x+=Math.sin(q.age*4+q.ph)*.012*dt;
      const pop=Math.min(1,a*6),tw=q.kind==='spark'?.6+.4*Math.sin(q.age*20+q.ph):1;
      q.s.scale.setScalar(q.size*pop*(q.kind==='heart'?1+.08*Math.sin(q.age*9):tw));q.s.material.opacity=Math.min(1,(1-a)*2.5)*tw}}
  const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
- function pet(){const t=now;purr=Math.min(3,purr+1);pets=pets.filter(p=>t-p<5);pets.push(t);
+ function pet(){const t=now;purr=Math.min(3,purr+1);face=1.5;pets=pets.filter(p=>t-p<5);pets.push(t);
    if(t-heartAt>.2){heartAt=t;spawn('heart',Math.random()<.4?2:1)}
    if(cur){if(pets.length>=6&&cur.k!=='loaf'){queued=1;pets=[]}return busy[Math.random()*busy.length|0]}
    let k;if(pets.length>=6){k='loaf';pets=[];spawn('spark',6)}
@@ -1296,6 +1299,10 @@ const CAT=(()=>{
    let open=.82+.18*hovS;if(t>blinkAt){const b=(t-blinkAt)/.2;if(b>=1)blinkAt=t+3+Math.random()*4;else open=Math.min(open,Math.abs(b*2-1))}
    if(k==='blink')open=Math.min(open,1-.95*ss(u<.4?u/.35:u<.62?1:1-(u-.62)/.36));
    if(k==='stretch'||k==='knead'||k==='loaf')open=Math.min(open,1-(k==='knead'?.6:.92)*ss(env*2));
+   face=Math.max(0,face-dt);const fk=ss(Math.min(1,face*4)*Math.min(1,(1.5-face)*8));if(fk>.02)open=Math.min(open,1-fk);
+   eyes.forEach(e=>e.visible=fk<.5);
+   happy.forEach(g=>{g.visible=fk>.02;g.scale.setScalar(Math.max(.001,fk))});
+   tongue.visible=fk>.02;const tw=fk*(1+.06*Math.sin(t*14));tongue.scale.set(.55*tw,.32*tw,.85*tw);
    eyes.forEach(e=>{e.scale.y+=(Math.max(.06,open)-e.scale.y)*Math.min(1,dt*18)});
    const dil=.35+.45*Math.max(hovS,Math.min(1,purr));pupils.forEach(p=>p.scale.z+=(dil-p.scale.z)*Math.min(1,dt*4));
    // tail: lazy idle sway, a swish with the tip lifted on pet
@@ -1462,7 +1469,7 @@ S.onPet=()=>CAT.pet();
 
 /* ---------- interaction ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),look=new THREE.Vector2(),lookT=new THREE.Vector2();
-let hover=null,drag=null,catTipT=0;const catTip0=S.tips.cat;
+let hover=null,drag=null;
 function pick(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
   const hit=ray.intersectObjects(hotRoots,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.hot)o=o.parent;return o}
 stage.addEventListener('pointermove',e=>{
@@ -1483,7 +1490,7 @@ stage.addEventListener('pointerup',e=>{
   if(k==='resume'){pulled=-2;S.toChapter('shelf',()=>S.openResume());return}
   if(k==='monitor'||k==='tower'){S.toChapter('desk',()=>S.openTerm());return}
   if(k==='lamp'){S.lights();return}
-  if(k==='cat'){const m=S.onPet&&S.onPet();if(m){S.tips.cat=['Null',m];clearTimeout(catTipT);catTipT=setTimeout(()=>{S.tips.cat=catTip0},4500)}}
+  if(k==='cat'){S.hideTip();S.onPet&&S.onPet();return}   // no text in the room: the cat's face and the hearts say it
   if(k==='window'){if(S.held==='window')FX.flash();else S.toChapter('window');return}
   S.showTip(k,e.clientX,e.clientY);
   if(e.pointerType!=='mouse')setTimeout(S.hideTip,2600)});
