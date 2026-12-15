@@ -255,6 +255,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 .dlg h5{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin:20px 0 6px}
 .dlg p{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.lnote{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);border-left:2px solid var(--red);padding:6px 0 6px 12px}
 .pager{display:flex;justify-content:space-between;gap:10px;padding:0 28px 22px}
 #term{width:min(760px,calc(100vw - 24px));background:#0b0f0df2;border-color:#3cf2b055}
 #term .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #3cf2b033;font:13px var(--mono);color:var(--dim)}
@@ -601,7 +602,8 @@ S.esc=esc;
    toy   fidget toy inside the opened book: lock candles tickets (see fidget.js)
    tag   one-line summary · stack  tech used
    what / hard  paragraphs shown when the book is opened
-   links [{l:'Label', u:'https://…'}]  buttons inside the opened book */
+   links [{l:'Label', u:'https://…'}]  buttons inside the opened book
+   note  shown instead of link buttons when a project has no public link */
 const books=S.books=[
  {t:'CS Lockbox',y:'',c:'#4a1a26',g:'#3cf2b0',a:'lock',toy:'lock',
   tag:'A freemium web app for tracking the value of a CS2 item portfolio and simulating case openings.',
@@ -620,7 +622,7 @@ const books=S.books=[
   stack:['Ticketing','Automation','Predictive modeling'],
   what:'A ticketing system and automation bot, designed and built for a networking team, that centralized request intake and task tracking. With every request in one queue, the team could see what was open and what was done, which made its work more visible and more efficient.',
   hard:'Turning the queue into a plan. With every request in one place, the historical ticket data became something to learn from, and I built predictive models on it to forecast workload demand and inform staffing decisions.',
-  links:[]}
+  links:[],note:'Internal tool · confidential, so no public link'}
 ];
 const nameOf=b=>b.name||b.t;S.nameOf=nameOf;
 /* spine and cover art, drawn on 2D canvas so the 3D books and the list share it */
@@ -720,7 +722,7 @@ S.openBook=function(i){cur=(i+books.length)%books.length;const b=books[cur];
   $('#bStack').innerHTML=(b.stack||[]).map(s=>`<li>${esc(s)}</li>`).join('');
   $('#bWhat').textContent=b.what||'';$('#bHard').textContent=b.hard||'';
   const L=(b.links||[]).filter(k=>/^https?:\/\//.test(k.u));
-  $('#bLinks').innerHTML=L.length?L.map((k,j)=>`<a class="btn${j?'':' main'}" href="${esc(k.u)}" target="_blank" rel="noopener">${esc(k.l)} <span class="ar">↗</span></a>`).join(''):'<a class="btn" aria-disabled="true">Links coming soon</a>';
+  $('#bLinks').innerHTML=L.length?L.map((k,j)=>`<a class="btn${j?'':' main'}" href="${esc(k.u)}" target="_blank" rel="noopener">${esc(k.l)} <span class="ar">↗</span></a>`).join(''):b.note?`<p class="lnote"><span aria-hidden="true">🔒</span> ${esc(b.note)}</p>`:'<a class="btn" aria-disabled="true">Links coming soon</a>';
   window.Fidget&&Fidget.mount($('#bToy'),b.toy);
   S.onBook&&S.onBook(cur);
   if(!dlg.open)dlg.showModal()};
