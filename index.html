@@ -84,7 +84,8 @@ button{font:inherit;color:inherit}
 .panel.on{visibility:visible;transition:none}
 .panel.on a,.panel.on button{pointer-events:auto}
 .hero{left:var(--pad);bottom:clamp(26px,7vh,84px);width:min(900px,64vw)}
-.hero .dh{font-size:clamp(50px,6.9vw,126px)}
+.hero .dh.name{font-size:clamp(72px,9vw,172px);line-height:.84;margin-top:10px}
+.hero .dh.role{font-size:clamp(26px,2.9vw,52px);line-height:1;color:var(--amber);margin-top:14px;letter-spacing:.01em}
 .hero .sub{max-width:42ch}
 .ch{bottom:clamp(26px,8vh,96px);width:min(600px,42vw)}
 .ch.left{left:var(--pad)}
@@ -312,7 +313,8 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   #about .in2,.cgrid,#work .top{grid-template-columns:1fr}
 }
 @media(max-width:600px){
-  .hero .dh{font-size:clamp(44px,13.4vw,64px)}
+  .hero .dh.name{font-size:clamp(64px,24vw,112px)}
+  .hero .dh.role{font-size:clamp(22px,6.6vw,30px);margin-top:8px}
   .dh{font-size:clamp(40px,11.4vw,56px)}
   .ch,.hero{bottom:22px}
   .panel>*+*{margin-top:12px}
@@ -373,11 +375,11 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 
   <!-- HERO -->
   <div class="panel hero" data-ch="home">
-    <p class="kick fx"><span class="bar"></span><span data-scramble>Riley Taylor — software &amp; data engineer</span></p>
-    <h1 class="dh"><span class="ln"><span>Messy data.</span></span><span class="ln"><span>Clean software<span class="dot">.</span></span></span></h1>
-    <p class="sub fx d2">I take tangled datasets and turn them into fast, reliable tools: automated pipelines, live dashboards and production apps.</p>
+    <p class="kick fx"><span class="bar"></span><span data-scramble>Data scientist</span></p>
+    <h1 class="dh name"><span class="ln"><span>Riley</span></span><span class="ln"><span>Taylor<span class="dot">.</span></span></span></h1>
+    <p class="dh role"><span class="ln"><span>Models, pipelines &amp; software</span></span></p>
+    <p class="sub fx d2">I turn messy data into fast, reliable tools: automated pipelines, predictive models and production apps.</p>
     <div class="ctas fx d3"><button class="btn main mag" type="button" data-go="shelf">Open the library <span class="ar">↗</span></button><button class="btn mag" type="button" data-go="desk">Sit at the desk</button></div>
-    <p class="slash hs fx d3">Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>Automation</p>
   </div>
   <div class="hud" aria-hidden="true">
     <p class="kick"><b id="hudTime">--:--</b>&nbsp;room time</p>
