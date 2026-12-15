@@ -1302,6 +1302,8 @@ const CAT=(()=>{
    setTail(Math.sin(t*.9)*.012+(k==='tail'?Math.sin(u*Math.PI*5)*.06*env:0)+(k==='loaf'?Math.sin(t*5)*.025*env:0),(k==='tail'?.05*env:0)+.03*st);
 }
  cat.userData.head=head;return {pet,update}})();
+// invisible, slightly generous hit box so the small cat is easy to click from across the room
+{const hb=box(.7,.32,.42,new THREE.MeshBasicMaterial(),.03,.15,.06,cat);hb.visible=false}
 hot(cat,'cat');
 const catL=new THREE.PointLight('#ffd6a0',.35,1.4,2);catL.userData.tierMin=2;catL.position.set(.62,1.0,.45);bed.add(catL);
 
