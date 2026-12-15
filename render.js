@@ -134,6 +134,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
   lamp.shadow.camera.near = 0.05; lamp.shadow.camera.far = 6;
+  lamp.shadow.autoUpdate = false; lamp.shadow.needsUpdate = true;   // refreshed every few frames in update(), not every frame
   lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.01; lamp.shadow.radius = small ? 4 : 7; lamp.shadow.blurSamples = small ? 6 : 10;
   rig.add(lamp, lamp.target);
 
@@ -239,7 +240,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
 
   /* ---------- volumetric light (moon + lamp + spire), half res raymarch ---------- */
   const volM = new THREE.ShaderMaterial({
-    defines: {STEPS: small ? 14 : 28},
+    defines: {STEPS: small ? 14 : 24},
     uniforms: {
       tDepth: {value: depthTex}, projInv: {value: new THREE.Matrix4()}, camWorld: {value: new THREE.Matrix4()}, camPos: {value: new THREE.Vector3()},
       time: {value: 0}, density: {value: L.fogDensity}, noiseAmt: {value: L.fogNoise},
@@ -413,6 +414,8 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
     spire.intensity = L.spire.intensity * (1 + Math.sin(t * .8) * .18);
     // static shadow maps refresh slowly (cat/books are nowhere near the moon shaft edges)
     if (frame % 90 === 0) {moon.shadow.needsUpdate = true; spire.shadow.needsUpdate = true;}
+    // the lamp pool only changes when a desk prop lifts on hover: a refresh every 3rd frame is indistinguishable and saves two of every three VSM renders + blurs
+    if (frame % 3 === 0) lamp.shadow.needsUpdate = true;
     // DoF
     dofAmt += (dofTarget - dofAmt) * Math.min(1, dt * 3);
     focusDist = camera.position.distanceTo(focusPt);
@@ -462,8 +465,11 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
 
   function resize(w, h) {
     const p = pr(); W = Math.max(2, Math.floor(w * p)); H = Math.max(2, Math.floor(h * p));
+    // 4x MSAA on a hi-dpi HDR target is a lot of bandwidth for little gain: 2x is enough once pixels are small
+    const ms = p >= 1.4 ? 2 : 4; if (sceneRT.samples !== ms) {sceneRT.samples = ms; sceneRT.dispose();}
     sceneRT.setSize(W, H); hdrA.setSize(W, H); hdrB.setSize(W, H);
-    const vw = Math.ceil(W / 2), vh = Math.ceil(H / 2); volRT.setSize(vw, vh);
+    // god rays are soft by nature: march at half CSS resolution (not half device resolution), then blur-upsample
+    const vp = Math.min(p, 1), vw = Math.ceil(w * vp / 2), vh = Math.ceil(h * vp / 2); volRT.setSize(vw, vh);
     volAddM.uniforms.texel.value.set(1 / vw, 1 / vh);
     if (ao) ao.setSize(Math.floor(w * Math.min(p, 1)), Math.floor(h * Math.min(p, 1)));  // AO at CSS res max
     bloom.setSize(W, H);

@@ -10,7 +10,7 @@ export function setupFX(ctx) {
   const own = [];   // our meshes, hidden while capturing the city texture
 
   /* ---------------- city capture (small HDR snapshot of the view, mipmapped = free blur) ---------------- */
-  const cityRT = new THREE.WebGLRenderTarget(small ? 192 : 256, small ? 144 : 192, {
+  const cityRT = new THREE.WebGLRenderTarget(small ? 256 : 384, small ? 192 : 288, {
     type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true});
   const capCam = new THREE.PerspectiveCamera(56, 256 / 192, 2.62, 400);
   capCam.position.set(WCX, 1.9, -.2); capCam.lookAt(WCX, 1.9, -10); capCam.updateMatrixWorld(); capCam.updateProjectionMatrix();
@@ -25,58 +25,122 @@ export function setupFX(ctx) {
     own.forEach((o, i) => o.visible = vis[i]); captures++;
   }
 
-  /* ---------------- rain on the glass ---------------- */
+  /* ---------------- rain on the glass ----------------
+     Three cheap layers, all in world metres on the outside face of the pane:
+       beads  - a baked tile of small resting droplets (lens offset + coverage + phase), sampled twice;
+                each bead fades in as rain lands, sits, then vanishes (merged / wiped by a runner)
+       runners- a few larger drops per column that slide down in stick-slip steps, wobble a little,
+                and leave a wet, clear streak with a broken trail of tiny beads that dries up behind them
+       mist   - a very faint film over the glass that the runners wipe clean
+     Each drop is a tiny lens: it shows the room-facing view flipped and shrunk (sampled from a small
+     snapshot of the city), with a dark total-internal-reflection rim and one hard glint. One texture
+     fetch per bead layer and closed-form normals, so it costs a fraction of the old shader. */
+  const beadTex = (() => {
+    const N = 512, n2 = N * N, off = new Float32Array(n2 * 2), cov = new Float32Array(n2), ph = new Float32Array(n2);
+    let sd = 1234567; const r01 = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let b = 0; b < 140; b++) {
+      const u = r01(), r = 3 + 11 * Math.pow(u, 2.5), cx = r01() * N, cy = r01() * N, p = r01();
+      const ey = 1 + .22 * (r / 14);                        // big beads sag a little under gravity
+      const R = Math.ceil(r * ey + 2);
+      for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
+        const px = Math.floor(cx) + xx, py = Math.floor(cy) + yy;
+        let dx = (px + .5 - cx) / r, dy = (py + .5 - cy) / (r * ey);
+        dy *= dy < 0 ? 1.12 : .94;                           // fuller at the bottom (texture y is up)
+        const d = Math.hypot(dx, dy), a = Math.min(1, Math.max(0, (1 - d) * r + .5));
+        if (a <= 0) continue;
+        const i = ((py % N + N) % N) * N + ((px % N + N) % N);  // wrap: the tile is seamless
+        if (a > cov[i] || (a === cov[i] && d < Math.hypot(off[i * 2], off[i * 2 + 1]))) {cov[i] = a; off[i * 2] = dx; off[i * 2 + 1] = dy; ph[i] = p;}
+      }
+    }
+    const data = new Uint8Array(n2 * 4);
+    for (let i = 0; i < n2; i++) {
+      const k = Math.min(1, 1 / Math.max(1e-3, Math.hypot(off[i * 2], off[i * 2 + 1])));   // keep the edge AA pixel on the unit disc
+      data[i * 4] = Math.round((off[i * 2] * Math.min(1, k) * .5 + .5) * 255);
+      data[i * 4 + 1] = Math.round((off[i * 2 + 1] * Math.min(1, k) * .5 + .5) * 255);
+      data[i * 4 + 2] = Math.round(cov[i] * 255); data[i * 4 + 3] = Math.round(ph[i] * 255);
+    }
+    const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  })();
   const gs = new THREE.Shape(); gs.moveTo(WX0, WY0); gs.lineTo(WX1, WY0); gs.lineTo(WX1, WY1); gs.absellipse(WCX, WY1, WR, ARCH, 0, Math.PI, false);
   const rainU = {time: {value: 0}, flash: {value: 0}, city: {value: cityRT.texture}, capVP: {value: capVP}, hasCity: {value: 0},
-    amount: {value: 1}, mist: {value: .16}, glint: {value: new THREE.Color('#a3b6ff')}};
+    beads: {value: beadTex}, amount: {value: 1}, mist: {value: .07}, glint: {value: new THREE.Color('#b9c6ff')},
+    yTop: {value: WTOP}, yBot: {value: WY0}};
   const rainM = new THREE.ShaderMaterial({
     uniforms: rainU, transparent: true, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`
       precision highp float;
-      uniform float time, flash, hasCity, amount, mist; uniform sampler2D city; uniform mat4 capVP; uniform vec3 glint;
+      uniform float time, flash, hasCity, amount, mist, yTop, yBot; uniform sampler2D city, beads; uniform mat4 capVP; uniform vec3 glint;
       varying vec3 vP;
-      vec3 N13(float p){ vec3 p3=fract(vec3(p)*vec3(.1031,.11369,.13787)); p3+=dot(p3,p3.yzx+19.19);
+      vec3 H3(float p){ vec3 p3=fract(vec3(p)*vec3(.1031,.11369,.13787)); p3+=dot(p3,p3.yzx+19.19);
         return fract(vec3((p3.x+p3.y)*p3.z,(p3.x+p3.z)*p3.y,(p3.y+p3.z)*p3.x)); }
-      float N(float t){ return fract(sin(t*12345.564)*7658.76); }
-      float Saw(float b,float t){ return smoothstep(0.,b,t)*smoothstep(1.,b,t); }
-      vec2 Layer(vec2 uv,float t){
-        vec2 UV=uv; uv.y+=t*.75; vec2 a=vec2(6.,1.), grid=a*2.;
-        vec2 id=floor(uv*grid); uv.y+=N(id.x); id=floor(uv*grid);
-        vec3 n=N13(id.x*35.2+id.y*2376.1); vec2 st=fract(uv*grid)-vec2(.5,0.);
-        float x=n.x-.5, y=UV.y*20.; float wig=sin(y+sin(y)); x+=wig*(.5-abs(x))*(n.z-.5); x*=.7;
-        float ti=fract(t+n.z); y=(Saw(.85,ti)-.5)*.9+.5; vec2 p=vec2(x,y);
-        float d=length((st-p)*a.yx); float main=smoothstep(.4,0.,d);
-        float r=sqrt(smoothstep(1.,y,st.y)); float cd=abs(st.x-x);
-        float trail=smoothstep(.23*r,.15*r*r,cd); float front=smoothstep(-.02,.02,st.y-y); trail*=front*r*r;
-        y=fract(UV.y*10.)+(st.y-.5); float dd=length(st-vec2(x,y));
-        float drops=smoothstep(.3,0.,dd);
-        return vec2(main+drops*r*front, trail);
+      // resting beads from the baked tile: xy = lens offset, z = coverage
+      vec3 Beads(vec2 uv, float t, float rate, float keep){
+        vec4 b=texture2D(beads,uv); float age=fract(t*rate+b.a*3.7);
+        float on=smoothstep(0.,.025,age)*(1.-smoothstep(keep-.02,keep,age));
+        return vec3(b.xy*2.-1., b.z*on);
       }
-      float Static(vec2 uv,float t){ uv*=40.; vec2 id=floor(uv); uv=fract(uv)-.5; vec3 n=N13(id.x*107.45+id.y*3543.654);
-        vec2 p=(n.xy-.5)*.7; float d=length(uv-p); float fade=Saw(.025,fract(t+n.z));
-        return smoothstep(.3,0.,d)*fract(n.z*10.)*fade; }
-      vec2 Drops(vec2 uv,float t){
-        float s=Static(uv,t); vec2 m1=Layer(uv,t), m2=Layer(uv*1.85,t);
-        float c=smoothstep(.3,1.,s+m1.x+m2.x*.8); return vec2(c,max(m1.y,m2.y));
+      // one column of runners. p in metres. returns xy = lens offset, z = coverage, w = wet streak (wipes beads + mist)
+      vec4 Runner(vec2 p, float t, float cw, float seed, float pw){
+        float col=floor(p.x/cw); vec3 n=H3(col*17.31+seed);
+        float tau=t*(.055+.05*n.y)+n.x*9.; float k=floor(tau), f=fract(tau);
+        vec3 m=H3(col*7.13+k*31.7+seed*3.1);
+        if(m.z<.3) return vec4(0.);                                   // most columns are dry this cycle
+        float top=yTop-.05-m.x*.9*(yTop-yBot), fall=(top-yBot+.1)*(.55+.45*m.y);
+        float s=f*7., g=mix(f,(floor(s)+smoothstep(.45,1.,fract(s)))/7.,.8);   // stick ... slip ... stick
+        float yd=top-g*fall;
+        float x0=(col+.5)*cw+(m.y-.5)*cw*.45;
+        #define PATH(y) (x0+sin((y)*7.+m.x*6.)*.006+sin((y)*19.+m.z*9.)*.0025)
+        float r=.0068+.0052*m.x, life=smoothstep(0.,.03,f)*(1.-smoothstep(.9,1.,f));
+        // the runner: a slightly pear-shaped lens, tail up
+        vec2 q=p-vec2(PATH(yd),yd); q.y*= q.y>0. ? .62 : 1.08; float d=length(q)/r;
+        float aa=pw/r*.75+1e-4; float c=(1.-smoothstep(1.-aa,1.+aa,d))*life;
+        vec2 o=q/r;
+        // trail above it: a thin wet streak plus a broken line of tiny beads, drying as it ages
+        float up=p.y-yd, L=min(.5,top-yd);
+        float wet=0.;
+        if(up>0. && up<L){
+          float age=up/L, px=PATH(p.y), w=r*(.55-.3*age);
+          wet=(1.-smoothstep(w*.5,w,abs(p.x-px)))*(1.-age)*life;
+          float sp=.017, cell=floor(p.y/sp); vec3 h=H3(cell*3.7+col*91.1+k*13.3+seed);
+          float yc=(cell+.25+.5*h.y)*sp;
+          if(h.x>.22 && yc>yd+r*1.2){
+            float rr=r*(.16+.28*h.z)*(1.-.5*age);
+            vec2 q2=p-vec2(PATH(yc)+(h.x-.65)*w*.9,yc); float d2=length(q2)/rr;
+            float a2=pw/rr*.75+1e-4; float c2=(1.-smoothstep(1.-a2,1.+a2,d2))*(1.-smoothstep(.55,1.,age))*life;
+            if(c2>c){c=c2;o=q2/rr;}
+          }
+        }
+        // the streak itself is a very flat lens: a faint bright line that bends the view a little
+        if(wet*.32>c){ float px=PATH(p.y); o=vec2((p.x-px)/(r*.5),0.)*.45; c=wet*.32; }
+        return vec4(o,c,wet);
       }
       void main(){
-        vec2 uv=vec2(vP.x,vP.y)*.36; float t=time*.18;
-        vec2 c=Drops(uv,t); vec2 e=vec2(.0016,0.);
-        float cx=Drops(uv+e,t).x, cy=Drops(uv+e.yx,t).x;
-        vec2 n=vec2(cx-c.x,cy-c.x);
+        vec2 p=vP.xy; float t=time; float pw=length(fwidth(p));   // pixel footprint in metres (derivatives taken outside any branch)
+        vec4 r1=Runner(p,t,.115,1.,pw), r2=Runner(p+vec2(.047,0.),t*.9,.165,7.,pw);
+        vec4 rr= r1.z>=r2.z ? r1 : r2; float wet=max(r1.w,r2.w);
+        vec3 b1=Beads(p*vec2(1.8,1.75),t,.021,.55), b2=Beads(p*vec2(3.1,3.)+.37,t+11.,.034,.25);
+        vec3 bb= b1.z>=b2.z ? b1 : b2; bb.z*=(1.-wet)*.8;
+        float run=step(bb.z,rr.z); vec2 o=run>.5 ? rr.xy : bb.xy; float c=max(rr.z,bb.z)*amount;
+        float l2=min(dot(o,o),1.);
+        vec3 N=vec3(o*.85,sqrt(1.-l2*.72));
+        // what the glass looks onto
         vec4 cp=capVP*vec4(vP,1.); vec2 cuv=cp.xy/cp.w*.5+.5;
-        vec3 sharp=textureLod(city,cuv-n*2.2,.5).rgb, blur=textureLod(city,cuv,3.6).rgb;
-        sharp=mix(vec3(.05,.04,.08),sharp,hasCity); blur=mix(vec3(.04,.03,.06),blur,hasCity);
-        float drop=c.x*amount;
-        float rim=clamp(length(n)*9.,0.,1.);
-        vec3 nn=normalize(vec3(n*60.,1.)); float spec=pow(max(0.,dot(nn,normalize(vec3(-.45,.6,.65)))),24.)*drop;
-        vec3 col=mix(blur*.9, sharp*1.25*(1.-rim*.55), smoothstep(.0,.35,drop));
-        col+=glint*spec*1.6;
-        float m=mist*(1.-c.y*amount)*amount*(.75+.25*sin(vP.y*1.3+vP.x*.7));
-        col+=vec3(.75,.8,1.)*flash*(drop*.25+spec*2.+m*.9+.01);
-        float alpha=max(smoothstep(0.,.25,drop)*.92,m);
-        gl_FragColor=vec4(col,alpha);
+        vec3 refr=textureLod(city,cuv-o*vec2(.16,.22),1.).rgb, back=textureLod(city,cuv,3.5).rgb;
+        refr=mix(vec3(.05,.045,.08),refr*1.4,hasCity); back=mix(vec3(.04,.035,.06),back*1.4,hasCity);   // snapshot is pre-exposure: lift it to match the graded frame
+        float rim=smoothstep(.55,1.,sqrt(l2));
+        vec3 col=refr*(1.12-rim*.45)+back*.25;
+        float spec=exp2(70.*log2(clamp(dot(normalize(N),vec3(-.3986,.6178,.6776)),1e-3,1.)))*c;
+        col*=1.+.35*run; col+=glint*spec*(2.2+1.3*run);
+        // faint film on the glass, wiped where runners have been
+        float film=mist*(1.-wet)*amount*(.7+.3*sin(p.y*1.7+p.x*.9)*sin(p.x*3.1-p.y*.6));
+        vec3 fc=back*1.1+vec3(.012,.012,.02);
+        col+=vec3(.75,.8,1.)*flash*(c*.3+spec*2.+film*1.5);
+        float alpha=max(c*.94,film);
+        vec3 outc=mix(fc,col,c*.94/max(alpha,1e-3));
+        gl_FragColor=vec4(outc+glint*wet*.15,alpha+wet*.08);
       }`
   });
   const rainGlass = new THREE.Mesh(new THREE.ShapeGeometry(gs, 40), rainM);
