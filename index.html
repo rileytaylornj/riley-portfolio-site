@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* load diagnostics. Anything that breaks while the page loads is kept here. If the room can't start, the note over the
+   stage says why; ?debug shows a live panel (device, GPU, load stage, errors) that can be screenshotted from a phone. */
+window.__diag={errs:[],stage:'loading scripts',t0:Date.now()};
+(function(){var D=window.__diag;D.add=function(m){m=String(m).slice(0,240);if(D.errs.indexOf(m)<0&&D.errs.length<12)D.errs.push(m)};
+addEventListener('error',function(e){var t=e.target;
+  if(t&&t!==window&&t.tagName){D.add(t.tagName==='SCRIPT'&&!t.src?'a script module failed to load':'failed to load '+(t.src||t.href||t.tagName));return}
+  D.add((e.message||'error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''))},true);
+addEventListener('unhandledrejection',function(e){var r=e.reason;D.add('async: '+(r&&(r.message||r)||'unknown'))})})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Riley Taylor / 01 — Software &amp; data engineering</title>
 <meta name="claude:search" content="An interactive 3D portfolio homepage: a lived-in studio apartment at night overlooking an occult art deco city. Scrolling flies the camera through the room, from the window to the desk to the bookshelf, with bold condensed headlines overlaid on the scene. Books on the shelf open projects, the desk computer runs a terminal. Dark plum, bone, amber, neon red and spectral green, rendered live in WebGL.">
@@ -171,6 +181,8 @@ button{font:inherit;color:inherit}
 #load .track{height:1px;background:#eadfc822;overflow:hidden}
 #bar{display:block;height:100%;width:8%;background:var(--red);transition:width .4s}
 #nogl{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:24px;z-index:2;color:var(--dim)}
+#nogl small{display:block;margin-top:14px;font:400 11px/1.5 var(--mono);color:#a99bb5aa;max-width:520px;overflow-wrap:anywhere}
+#diag{position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;max-height:46vh;overflow:auto;font:500 10.5px/1.45 ui-monospace,monospace;color:#3cf2b0;background:#000d;border:1px solid #3cf2b055;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto}
 #tip{position:fixed;z-index:40;max-width:280px;background:#150e1cf2;border:1px solid #eadfc844;border-left:2px solid var(--red);padding:12px 14px;font-size:14px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s}
 #tip.on{opacity:1}
 #tip h4{margin:0 0 4px;font:400 19px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--amber)}
@@ -341,7 +353,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<!-- three.js r170 (MIT) is served from vendor/three with relative imports: no CDN and no import map, so older phone browsers load it too -->
 </head>
 <body>
 <div id="cur" aria-hidden="true"></div>
@@ -443,7 +455,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   <div class="prog" id="prog"></div>
 
   <div id="load"><p class="lg">Riley<i>/</i>01</p><div class="lb"><div class="row2"><span id="loadMsg">Lighting the candles</span><span id="pct">000</span></div><div class="track"><b id="bar"></b></div></div></div>
-  <div id="nogl"><p>This browser couldn't draw the 3D room. Scroll down: every project is listed in Selected work below.</p></div>
+  <div id="nogl"><p>This browser couldn't draw the 3D room. Scroll down: every project is listed in Selected work below.<small id="noglWhy"></small></p></div>
  </div>
 </section>
 <div id="tip" role="status" aria-live="polite"></div>
@@ -845,8 +857,28 @@ let ext=false;S.claimLoop=()=>{ext=true};
 (function own(){if(ext)return;S.pageFrame();requestAnimationFrame(own)})();
 S.markLoaded=()=>{if(S.loaded)return;S.loaded=true;document.body.classList.add('loaded');$('#load').classList.add('done')};
 /* the room never came up (script failed to load, or the browser gave up on WebGL): open the page anyway with a note over the stage */
-S.noRoom=()=>{S.markLoaded();const n=$('#nogl');if(n)n.style.display='grid'};
-setTimeout(()=>{if(!S.loaded&&!window.__ready)S.noRoom()},25000);
+S.noRoom=why=>{if(S.roomFailed)return;S.roomFailed=why||'unknown';const D=window.__diag;D.add('no room: '+S.roomFailed);S.markLoaded();const n=$('#nogl');if(n)n.style.display='grid';
+  const w=$('#noglWhy');if(w)w.textContent='Reason: '+S.roomFailed+' (at "'+D.stage+'", '+((Date.now()-D.t0)/1000).toFixed(0)+'s)'+(D.errs.length?' · '+D.errs[0]:'')};
+/* loading bar. Each stage sets a floor (where it starts) and a ceiling (where the next one starts). While a stage runs the bar
+   creeps toward its ceiling, quickly at first and then slower, so it keeps inching forward but never claims a stage is done early.
+   Stages that can measure themselves (textures, models) also report the real fraction done. */
+{const bar=$('#bar'),pct=$('#pct'),msg=$('#loadMsg');let lo=0,hi=18,tau=6000,t0=performance.now(),f=0,shown=0;S.lastProgress=Date.now();
+  S.loadStage=(a,b,m,tauMs)=>{lo=Math.max(lo,a);hi=Math.max(b,lo);tau=tauMs||4000;t0=performance.now();f=0;S.lastProgress=Date.now();if(m){msg.textContent=m;window.__diag.stage=m}shown=Math.max(shown,lo);tick()};
+  S.loadFrac=x=>{if(x>f+.001){f=Math.min(1,x);S.lastProgress=Date.now()}};
+  function tick(){if(S.loaded&&shown>=100)return;const creep=.92*(1-Math.exp(-(performance.now()-t0)/tau));
+    const tgt=S.loaded?100:lo+(hi-lo)*Math.max(creep,f*.98);shown+=Math.max(0,tgt-shown)*.22;
+    bar.style.width=shown.toFixed(2)+'%';pct.textContent=String(Math.min(100,Math.floor(shown+.02))).padStart(3,'0')}
+  setInterval(tick,60);
+  // give up only when loading has truly stopped (no stage or file finished for 45 s), never just because a slow phone is still busy
+  const dog=setInterval(()=>{if(S.loaded){clearInterval(dog);return}if(Date.now()-S.lastProgress>45000)S.noRoom('loading stopped making progress')},1000)}
+/* ?debug: live diagnostics panel */
+if(/[?&]debug\b/.test(location.search))addEventListener('DOMContentLoaded',()=>{const el=document.createElement('div');el.id='diag';document.body.appendChild(el);
+  const D=window.__diag;const up=()=>{const i=S.diagInfo?S.diagInfo():{};el.textContent=`DEBUG  ${((Date.now()-D.t0)/1000).toFixed(1)}s  stage: ${D.stage}${S.loaded?'  (page open)':''}${S.roomFailed?'\nROOM FAILED: '+S.roomFailed:''}
+${navigator.userAgent}
+screen ${screen.width}x${screen.height} @${devicePixelRatio}x  viewport ${innerWidth}x${innerHeight}  mem ${navigator.deviceMemory||'?'}GB  cores ${navigator.hardwareConcurrency||'?'}
+${Object.entries(i).map(([k,v])=>k+': '+v).join('  ')}
+errors (${D.errs.length}):
+${D.errs.join('\n')||'none'}`};up();setInterval(up,500)});
 
 /* clicks: books, nav, chapters */
 document.addEventListener('click',e=>{
@@ -865,36 +897,40 @@ document.addEventListener('click',e=>{
 
 <!-- the 3D room -->
 <script type="module">
-import * as THREE from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './vendor/three/three.module.min.js';
+import {RoundedBoxGeometry} from './vendor/three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from './vendor/three/addons/environments/RoomEnvironment.js';
+import {mergeVertices} from './vendor/three/addons/utils/BufferGeometryUtils.js';
 import {setupLook} from './render.js';
 import {buildPC} from './pc.js';
 import {buildShelfBooks} from './grimoire.js';
 import {setupFX} from './fx.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 
 const $=s=>document.querySelector(s);
 const bar=$('#bar'),loadMsg=$('#loadMsg');
-const pctEl=$('#pct');const step=(p,m)=>{bar.style.width=p+'%';if(pctEl)pctEl.textContent=String(p).padStart(3,'0');if(m)loadMsg.textContent=m};
-step(30,'Building the room');
+/* loading stages: each one runs from its own number up to the next one's (the bar creeps between them, see S.loadStage).
+   yieldPaint() hands the browser a moment between stages so the bar and its message actually repaint during the build. */
+const STAGES=[20,28,36,44,52,58,62,64,80,97,100];   // weighted toward the slow parts on phones: downloading textures and compiling shaders
+const step=(p,m,tau)=>S.loadStage(p,STAGES.find(v=>v>p)||100,m,tau);
+const yieldPaint=()=>new Promise(r=>{let done=false;const go=()=>{if(!done){done=true;setTimeout(r,0)}};requestAnimationFrame(go);setTimeout(go,60)});
+step(20,'Building the room');await yieldPaint();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas=$('#gl'),stage=$('#stage');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
-catch(e){S.markLoaded&&S.markLoaded();$('#load').classList.add('done');$('#nogl').style.display='grid';throw e}
+catch(e){S.noRoom('WebGL 2 is not available ('+(e&&e.message||e)+')');throw e}
 // mobile browsers drop the WebGL context when memory runs short: say so instead of leaving a black or frozen room
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();S.noRoom()});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();S.noRoom('the browser dropped WebGL (usually out of graphics memory)')});
 const small=Math.min(innerWidth,innerHeight)<700;
-// phones and tablets (touch-first, no mouse): half-size textures so the room fits in mobile GPU memory. ?tex=full|small forces either.
+// phones and tablets (touch-first, no mouse): 512 px textures (tex/m) so the room fits in mobile GPU memory. ?tex=full|small forces either.
 const TQ=new URLSearchParams(location.search).get('tex');
 const TEX_SMALL=TQ==='small'||(TQ!=='full'&&(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)));
 /* quality tier: 2 high, 1 medium, 0 low. Integrated / mobile GPUs start at medium; ?q=high|medium|low forces one.
    Lights are pruned once at start (changing the light count later would recompile every material). */
 const GPU=(()=>{try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return ''}})();
 const QF=(new URLSearchParams(location.search).get('q')||'').toLowerCase(),QFORCED=QF in{high:1,medium:1,low:1};
-let tier=QFORCED?{high:2,medium:1,low:0}[QF]:(/swiftshader|llvmpipe|software/i.test(GPU)?0:/intel|uhd|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega \d+ graphics|microsoft basic/i.test(GPU)||small||(navigator.hardwareConcurrency||8)<=4?1:2);
+let tier=QFORCED?{high:2,medium:1,low:0}[QF]:TEX_SMALL?0:(/swiftshader|llvmpipe|software/i.test(GPU)?0:/intel|uhd|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega \d+ graphics|microsoft basic/i.test(GPU)||small||(navigator.hardwareConcurrency||8)<=4?1:2);
 // never render below the screen's native resolution (that reads as blur); on hi-dpi screens weaker tiers stop at 1.5x
 const DPR_MAX=Math.min(devicePixelRatio,[1.5,1.5,2][tier]),DPR_MIN=Math.min(devicePixelRatio,1);let dprNow=DPR_MAX;
 renderer.setPixelRatio(dprNow);
@@ -908,7 +944,8 @@ const camera=new THREE.PerspectiveCamera(50,1,0.05,400);
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const R=(a,b)=>a+rnd()*(b-a);
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
-function ctex(w,h,draw,{rep=[1,1],srgb=true}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);
+function ctex(w,h,draw,{rep=[1,1],srgb=true}={}){let c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);
+  if(TEX_SMALL&&w*h>=512*512){const d=document.createElement('canvas');d.width=w>>1;d.height=h>>1;d.getContext('2d').drawImage(c,0,0,d.width,d.height);c.width=c.height=0;c=d}   // phones: half size, and free the big one (iOS caps total canvas memory)
   const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);t.anisotropy=Math.min(8,maxAniso);return t}
 const std=(o)=>new THREE.MeshStandardMaterial(o);
 const mat=(color,rough=.8,metal=0,extra={})=>std({color,roughness:rough,metalness:metal,...extra});
@@ -934,12 +971,12 @@ const woodTex=(base,rep=[1,1])=>ctex(1024,1024,(x,w,h)=>{x.fillStyle=base;x.fill
   for(let i=0;i<520;i++){const dark=Math.random()<.6;x.strokeStyle=`rgba(${dark?'0,0,0':'255,220,190'},${Math.random()*(dark?.16:.07)})`;x.lineWidth=Math.random()*2.2+.3;x.beginPath();const y=Math.random()*h,ph=Math.random()*6,amp=2+Math.random()*5;x.moveTo(0,y);for(let xx=0;xx<=w;xx+=16)x.lineTo(xx,y+Math.sin(xx*.006+ph)*amp+Math.sin(xx*.03+i)*1.2);x.stroke()}
   for(let k=0;k<3;k++){const cx=Math.random()*w,cy=Math.random()*h;for(let r=3;r<40;r+=3){x.strokeStyle=`rgba(0,0,0,${.18-r*.004})`;x.lineWidth=1.2;x.beginPath();x.ellipse(cx,cy,r*2.4,r*.55,0,0,7);x.stroke()}}},{rep});
 const bump=t=>{const b=new THREE.CanvasTexture(t.image);b.wrapS=b.wrapT=THREE.RepeatWrapping;b.repeat.copy(t.repeat);b.anisotropy=t.anisotropy;return b};
-const TL=new THREE.TextureLoader();let texPending=0;
+const TL=new THREE.TextureLoader();let texPending=0,texTotal=0;
 /* each texture file is fetched and uploaded to the GPU once; materials get clones that share it (repeat is per clone).
-   Phones and tablets load the half-size set in tex/m/: the full set needs ~350 MB of GPU memory, more than mobile browsers allow a tab. */
+   Phones and tablets load the 512 px set in tex/m/: the full set needs ~350 MB of GPU memory, more than mobile browsers allow a tab. */
 const TEXDIR=TEX_SMALL?'tex/m/':'tex/',TC=new Map();
 function T(n,srgb,rep){let c=TC.get(n);
-  if(!c){texPending++;c={kids:[]};c.base=TL.load(TEXDIR+n+'.jpg',()=>{texPending--;c.done=true;c.kids.forEach(k=>k.needsUpdate=true)},undefined,()=>texPending--);
+  if(!c){texPending++;texTotal++;c={kids:[]};c.base=TL.load(TEXDIR+n+'.jpg',()=>{texPending--;c.done=true;c.kids.forEach(k=>k.needsUpdate=true)},undefined,()=>texPending--);
     const b=c.base;b.wrapS=b.wrapT=THREE.RepeatWrapping;b.anisotropy=TEX_SMALL?Math.min(4,maxAniso):maxAniso;if(srgb)b.colorSpace=THREE.SRGBColorSpace;TC.set(n,c)}
   const t=c.base.clone();if(!c.done)t.version=0;/* clone() flags an upload; wait for the image */t.repeat.set(...rep);c.kids.push(t);return t}
 function pbr(n,rep=[1,1],o={}){const {ao,metal,ns,phys,...rest}=o;const m={map:T(n+'_albedo',true,rep),normalMap:T(n+'_normal',false,rep),roughnessMap:T(n+'_rough',false,rep),roughness:1,...rest};
@@ -1006,7 +1043,7 @@ rbox(WX1-WX0+.5,.06,.36,.01,woodMat('#4a3038',[2,1]),WCX,WY0-.02,BZ+.06);
 const winHit=mesh(new THREE.PlaneGeometry(WX1-WX0,1.9),new THREE.MeshBasicMaterial({visible:false}),WCX,1.75,BZ-.1);hot(winHit,'window');
 
 /* ---------- the city outside ---------- */
-step(45,'Raising the skyline');
+step(28,'Raising the skyline');await yieldPaint();
 const sky=ctex(32,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#05040c');g.addColorStop(.45,'#1d1233');g.addColorStop(.75,'#3c1f44');g.addColorStop(1,'#6a2f45');x.fillStyle=g;x.fillRect(0,0,w,h)});
 mesh(new THREE.PlaneGeometry(400,140),new THREE.MeshBasicMaterial({map:sky,fog:false}),0,40,-150);
 {const n=500,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=R(-160,160);pos[i*3+1]=R(6,40);pos[i*3+2]=-145}
@@ -1045,11 +1082,11 @@ neon.material.color.setScalar(2.2);
 const neonL=new THREE.PointLight('#ff3b4a',6,5,2);neonL.userData.tierMin=1;neonL.position.set(2.2,.2,-8.8);scene.add(neonL);
 
 /* ---------- lights ---------- */
-step(55,'Hanging the lights');
+step(36,'Hanging the lights');await yieldPaint();
 /* light rig lives in render.js (setupLook) */
 
 /* ---------- desk corner ---------- */
-step(65,'Setting up the desk');
+step(44,'Setting up the desk');await yieldPaint();
 const deskWood=woodMat('#4a2e30',[1,.6],.45);
 const desk=group(-2.55,0,-2.08);
 rbox(2.3,.06,.78,.01,deskWood,0,.76,0,desk);
@@ -1199,7 +1236,7 @@ const chair=group(-1.75,0,-1.3);chair.rotation.y=-.9;
  const pc=group(-.78,.79,-.25,desk);cyl(.035,.035,.1,new THREE.MeshPhysicalMaterial({color:'#2a1d3a',roughness:.3,clearcoat:.6}),0,.05,0,pc,20);
  [['#f2a541',.02,.1],['#eadfc8',-.012,-.12],['#ff3b4a',.0,.05],['#3cf2b0',-.015,.15]].forEach(([c,dx,r])=>{const pn=cyl(.004,.004,.15,mat(c,.4,.2),dx,.12,dx*.5,pc,8);pn.rotation.z=r;pn.rotation.x=r*.6})}
 /* ---------- daybed, cat, rug, clutter ---------- */
-step(75,'Waking the cat');
+step(52,'Waking the cat');await yieldPaint();
 const bed=group(.2,0,-1.98);
 {const fm=woodMat('#3a2530',[1,.5]);
  rbox(2.3,.28,.86,.03,fm,0,.2,0,bed);
@@ -1338,7 +1375,7 @@ const rug=mesh(new THREE.PlaneGeometry(2.6,2.6),pbr('rug_occult',[1,1]),.2,.008,
  candle(st,0,.25,0,.1,.03,false)}
 
 /* ---------- bookshelf ---------- */
-step(85,'Shelving the books');
+step(58,'Shelving the books');await yieldPaint();
 const BS=group(2.95,0,-2.22);
 const shW=1.6,shH=2.55,shD=.42;
 const shelfY=[.08,.6,1.1,1.6,2.1,2.53];
@@ -1375,7 +1412,7 @@ candle(scene,2.05,0,-1.75,.22,.04,true);candle(scene,2.2,0,-1.65,.14,.035);candl
 candle(scene,-1.05,0,-2.25,.16,.035,true);
 
 /* ---------- walls: string lights, clock, plants, guitar ---------- */
-step(92,'Stringing the fairy lights');
+step(62,'Stringing the fairy lights');await yieldPaint();
 const bulbs=[],bulbM=glow('#ffcf7a',2.2);{const bm=bulbM;for(let k=0;k<3;k++){const x0=[-3.9,-1.3,1.3][k],x1=x0+2.6;for(let i=0;i<=13;i++){const t=i/13;const x=x0+(x1-x0)*t,y=3.0-Math.sin(t*Math.PI)*.22;bulbs.push(sph(.018,bm,x,y,BZ+.12,scene,8))}
   const c=new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>new THREE.Vector3(x0+(x1-x0)*t,3.0-Math.sin(t*Math.PI)*.22+.02,BZ+.12)));mesh(new THREE.TubeGeometry(c,30,.003,4),mat('#111'))}}
 const clock=group(3.98,2.2,-.6);clock.rotation.y=-Math.PI/2;
@@ -1403,17 +1440,19 @@ scene.traverse(o=>{if(!o.isMesh)return;const m=Array.isArray(o.material)?o.mater
   const lit=(m.emissiveIntensity||0)>1||m.transparent||m.isMeshBasicMaterial;o.castShadow=!lit;o.receiveShadow=!m.isMeshBasicMaterial});
 
 /* ---------- light + post (render.js) ---------- */
-const LK=setupLook({THREE,renderer,scene,camera,stage,small});LK.setQuality(tier);
+const LK=setupLook({THREE,renderer,scene,camera,stage,small,phone:TEX_SMALL});LK.setQuality(tier);
 scene.traverse(o=>{if(o.isLight&&o.userData.tierMin>tier)o.visible=false});
 const FX=setupFX({THREE,scene,camera,LK,WX0,WX1,WY0,WY1,WCX,BZ,small,reduce,renderer,canvas});S.fx=FX;
-const GL=new GLTFLoader();let glbPending=0;
-function glb(url,fn){glbPending++;import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});fn(r);glbPending--},()=>glbPending--)}).catch(()=>glbPending--)}
+const GL=new GLTFLoader();let glbPending=0,glbTotal=0;
+function glb(url,fn){glbPending++;glbTotal++;import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});fn(r);glbPending--},()=>glbPending--)}).catch(()=>glbPending--)}
 glb('assets/models/vase-flowers.glb',r=>{['Flowers1','GlassAlpha'].forEach(n=>{const o=r.getObjectByName(n);if(o)o.visible=false});r.scale.setScalar(1.3);r.position.set(WCX+.72,WY0+.01,BZ+.12);r.rotation.y=-.4;
   const b=new THREE.Box3().setFromObject(r);const c=b.getCenter(new THREE.Vector3());r.position.x+=WCX+.72-c.x;scene.add(r)});
 glb('assets/models/teacup.glb',r=>{r.position.set(-2.55+.86,.79,-2.08+.17);r.rotation.y=.8;scene.add(r)});
 glb('assets/models/skull.glb',r=>{r.traverse(o=>{if(o.isMesh){const old=o.material;o.material=new THREE.MeshStandardMaterial({map:old.map||null,color:'#e8dcc4',roughness:.6,normalMap:old.normalMap||null});o.castShadow=o.receiveShadow=true}});r.scale.setScalar(.55);
   const b=new THREE.Box3().setFromObject(r);r.position.set(2.95+.15,shelfY[4]+.02-b.min.y,-2.22-.02);r.rotation.y=-.5;scene.add(r)});
 window.__assetsReady=()=>texPending<=0&&glbPending<=0;
+S.diagInfo=()=>{const m=renderer.info.memory,gl=renderer.getContext();return {gpu:GPU.slice(0,70),tier:LK.quality,phone:TEX_SMALL,dpr:dprNow.toFixed(2),
+  textures:`${texTotal-texPending}/${texTotal}`,models:`${glbTotal-glbPending}/${glbTotal}`,gpuTex:m.textures,geos:m.geometries,programs:(renderer.info.programs||[]).length,frame,lost:gl.isContextLost()}};
 
 
 /* ---------- camera: scroll-driven path through the room ---------- */
@@ -1565,7 +1604,14 @@ function adapt(now,vis){const ms=now-AQ.last;AQ.last=now;
 const FPS=/[?&]fps\b/.test(location.search)?(()=>{const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;font:600 11px/1.45 ui-monospace,monospace;color:#3cf2b0;background:#000c;padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
   let n=0,acc=0,worst=0,t0=performance.now(),last=t0;return now=>{const ms=now-last;last=now;n++;acc+=ms;worst=Math.max(worst,ms);if(now-t0<500)return;
   el.textContent=`${(1000*n/acc).toFixed(0)} fps  avg ${(acc/n).toFixed(1)} ms  worst ${worst.toFixed(0)} ms\nscale ${dprNow.toFixed(2)}x  quality ${['low','medium','high'][LK.quality]}${QFORCED?' (forced)':''}\n${GPU.slice(0,60)}`;n=acc=worst=0;t0=now}})():null;
+/* one bad frame (a browser quirk, a missing texture) must not freeze the room or the loading screen: log it and keep going */
 function loop(){
+  if(S.roomFailed)return;   // the note is up: stop drawing
+  try{frameStep();loopErrs=0}catch(e){window.__diag.add('frame: '+(e&&e.message||e));if(++loopErrs>30)S.noRoom('the 3D room kept crashing while drawing')}
+  if(frame>=2&&!S.loaded&&!S.roomFailed){S.markLoaded()}
+  requestAnimationFrame(loop)}
+let loopErrs=0;
+function frameStep(){
   const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;frame++;
   S.pageFrame&&S.pageFrame(performance.now());
   const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden);if(FPS)FPS(performance.now());
@@ -1603,14 +1649,16 @@ function loop(){
   PC.update(t,dt);
   FX.update(t,dt);LK.update(dt,t);LK.render(dt);updatePins();
   }
-  if(frame===2){step(100,'');S.markLoaded?S.markLoaded():$('#load').classList.add('done')}
-  requestAnimationFrame(loop)}
-step(97,'Opening the curtains');
+  }
+// textures and models arrive in the background: wait for them (the bar follows the real count) so the room opens complete, but don't hold the page hostage
+step(64,'Unpacking textures',8000);
+{const t0=performance.now();while(texPending+glbPending>0&&performance.now()-t0<20000){const tot=texTotal+glbTotal;S.loadFrac(tot?1-(texPending+glbPending)/tot:1);await new Promise(r=>setTimeout(r,100))}}
+step(80,'Opening the curtains',7000);await yieldPaint();
 drawScreen(0);
 if(matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe to enter';
 // compile every material up front (behind the loading screen) so scrolling to the desk or shelf doesn't stall on shader compiles
 try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,8000))])}catch(e){}
-window.__ready=true;
+window.__ready=true;step(97,'',1500);
 loop();
 </script>
 </body>

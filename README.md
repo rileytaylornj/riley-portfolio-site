@@ -27,5 +27,8 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 
 ## Phones (2026-12-15)
 - The room used to ask for ~920 MB of GPU memory because every material loaded its own copy of the same 2K textures, so phone browsers killed the tab. Each texture file is now loaded and uploaded once and shared (desktop looks the same and uses ~550 MB).
-- Phones and tablets load the half-size texture set in `tex/m/` (about 200 MB of GPU memory, 10 MB download instead of 27 MB). `?tex=full` or `?tex=small` forces either set. If you regenerate a texture in `tex/`, also save a half-size copy in `tex/m/`.
-- If the 3D room can't start within 25 seconds, or the browser drops WebGL, the page opens anyway with a note and the rest of the site works.
+- Phones and tablets load the small texture set in `tex/m/` (512 px max). `?tex=full` or `?tex=small` forces either set. If you regenerate a texture in `tex/`, also save a copy at most 512 px wide in `tex/m/`.
+- If the 3D room can't start (no progress for 45 seconds, a WebGL error, or the browser drops WebGL), the page opens anyway with a note that gives the reason, and the rest of the site works. Add `?debug` to the URL for a live panel (device, GPU, load stage, errors) to screenshot.
+- three.js r170 is served from `vendor/three` (MIT, see its LICENSE) with plain relative imports: no CDN and no import map, which older iPhone browsers lack.
+- The loading bar creeps forward inside each stage and follows the real texture and model count, so it never sits still.
+- Phones also get simpler (PCF) shadows, the lightest effects tier and half-size painted canvases; scratch canvases are freed because iOS caps total canvas memory.

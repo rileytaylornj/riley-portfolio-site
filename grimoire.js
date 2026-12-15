@@ -2,7 +2,7 @@
    export buildShelfBooks(ctx) -> {items:[{group,book,open(p),setHover(b),inner,light}], slot, update(t,dt)}
    export shelfLayout(n,shW) -> placements (books 0..1 showcase on eye-level row 2, books 2+ flow into zones)
    Everything is original procedural art (canvas textures), no external assets. */
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries} from './vendor/three/addons/utils/BufferGeometryUtils.js';
 
 /* Sample data (placeholder projects — replace with real ones; add more entries and the shelf grows). */
 export const SAMPLE_BOOKS = [
@@ -145,17 +145,19 @@ function layered(w,h,P,col,seed,drawGilt,drawGlow,drawTool){
   // gilt wear
   const r=rng(seed+99);m.globalCompositeOperation='destination-out';
   for(let i=0;i<w*h/300;i++){m.fillStyle=`rgba(0,0,0,${.25+r()*.6})`;m.beginPath();m.arc(r()*w,r()*h,.4+r()*1.6,0,7);m.fill()}
-  const tint=(fill)=>{const c=canvas(w,h),x=c.getContext('2d');x.fillStyle=fill;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(M,0,0);return c};
+  const tmp=[];const tint=(fill)=>{const c=canvas(w,h),x=c.getContext('2d');tmp.push(c);x.fillStyle=fill;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(M,0,0);return c};
   const gg=L.alb.getContext('2d').createLinearGradient(0,0,w,h);gg.addColorStop(0,'#e7c77c');gg.addColorStop(.35,'#a77a34');gg.addColorStop(.6,'#dcb468');gg.addColorStop(1,'#8d6428');
   const goldA=tint(gg);
   const ax=L.alb.getContext('2d');ax.save();ax.globalAlpha=.55;ax.filter='blur(1.5px)';ax.drawImage(tint('#000'),1,2);ax.restore();ax.drawImage(goldA,0,0);
   L.orm.getContext('2d').drawImage(tint('rgb(0,80,255)'),0,0);
   const bx=L.bmp.getContext('2d');bx.save();bx.filter='blur(.8px)';bx.drawImage(tint('rgb(25,25,25)'),0,0);bx.restore();
-  if(drawGlow){const e=L.emi.getContext('2d');const G=canvas(w,h),g=G.getContext('2d');drawGlow(g,'#fff');
+  if(drawGlow){const e=L.emi.getContext('2d');const G=canvas(w,h),g=G.getContext('2d');tmp.push(G);drawGlow(g,'#fff');
     e.save();e.filter='blur(7px)';e.globalAlpha=.55;e.drawImage(G,0,0);e.filter='blur(2.5px)';e.globalAlpha=.8;e.drawImage(G,0,0);e.restore();e.drawImage(G,0,0)}
   // pack bump (R) + roughness (G) + metalness (B) into one texture
   const pk=canvas(w,h),px=pk.getContext('2d'),A=L.bmp.getContext('2d').getImageData(0,0,w,h),B=L.orm.getContext('2d').getImageData(0,0,w,h);
   for(let k=0;k<A.data.length;k+=4)B.data[k]=A.data[k];px.putImageData(B,0,0);L.pk=pk;
+  // free the scratch canvases now: iOS caps total canvas memory and garbage collection may not run mid-build
+  tmp.push(M,L.bmp,L.orm);tmp.forEach(c=>{c.width=c.height=0});delete L.bmp;delete L.orm;
   return L}
 
 function coverLayers(b,i,w,h,back){

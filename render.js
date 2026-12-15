@@ -8,10 +8,10 @@
     look.setView(name, target) // 'home'|'desk'|'shelf'|'window'; target = THREE.Vector3 the camera looks at (DoF focus)
     look.resize(w, h)          // CSS pixels of the canvas
 */
-import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {FullScreenQuad} from './vendor/three/addons/postprocessing/Pass.js';
+import {UnrealBloomPass} from './vendor/three/addons/postprocessing/UnrealBloomPass.js';
+import {GTAOPass} from './vendor/three/addons/postprocessing/GTAOPass.js';
+import {RectAreaLightUniformsLib} from './vendor/three/addons/lights/RectAreaLightUniformsLib.js';
 
 /* ======================= tunables ======================= */
 export const LOOK = {
@@ -51,7 +51,7 @@ export const LOOK = {
   candle: 1.0,             // multiplier for candle PointLights (read by the page: look.candle)
 };
 
-export function setupLook({THREE, renderer, scene, camera, stage, small = false}) {
+export function setupLook({THREE, renderer, scene, camera, stage, small = false, phone = false}) {
   const L = LOOK;
   try {const q = new URLSearchParams(location.search).get('look'); if (q) Object.assign(L, JSON.parse(q));} catch (e) {}   // ?look={"exposure":1.2} for live tuning
   const V3 = (...a) => new THREE.Vector3(...a);
@@ -61,7 +61,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false}
   renderer.toneMappingExposure = 1;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;        // soft, blur-able penumbrae
+  renderer.shadowMap.type = phone ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap;   // VSM: soft, blur-able penumbrae. Phones: PCF, no half-float shadow targets or blur passes
   RectAreaLightUniformsLib.init();
 
   /* ---------- environment (dark room, warm lamp side, cool window) ---------- */
