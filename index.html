@@ -857,7 +857,9 @@ let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
 catch(e){S.markLoaded&&S.markLoaded();$('#load').classList.add('done');$('#nogl').style.display='grid';throw e}
 const small=Math.min(innerWidth,innerHeight)<700;
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+// render scale: start at up to 1.5x (grain + bloom hide the difference from 2x on hi-dpi screens), then adapt to the GPU below
+const DPR_MAX=Math.min(devicePixelRatio,1.5),DPR_MIN=Math.min(devicePixelRatio,1)*.67;let dprNow=DPR_MAX;
+renderer.setPixelRatio(dprNow);
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#07050b');
@@ -1333,7 +1335,7 @@ const code=[[['// score the market, then ship it','c']],[['import','k'],[' { rsi
  [['  const','k'],[' v = [','p'],['rsi','f'],['(prices), ','p'],['macd','f'],['(prices), ','p'],['bands','f'],['(prices)]','p']],
  [['  if','k'],[' (v.','p'],['some','f'],['(Number.isNaN)) ','p'],['return','k'],[' skip','f'],['(item)','p']],[['  coffee','f'],['.refill()','p']],
  [['  return','k'],[' model.','p'],['predict','f'],['(v)','p']],[['}','p']],[],[['track','f'],['(','p'],['scoreItem','f'],[', { horizons: [','p'],['30','s'],[', ','p'],['90','s'],['] })','p']]];
-let li=0,ci=0,nextType=0;
+let li=0,ci=0,nextType=0,scrKey=-1;
 function drawScreen(t){const x=sx,w=scr.width,h=scr.height;
   x.fillStyle='#08110e';x.fillRect(0,0,w,h);
   x.fillStyle='#0f1d18';x.fillRect(0,0,w,40);x.fillStyle='#0b1713';x.fillRect(0,40,170,h);
@@ -1367,10 +1369,19 @@ const clk=new THREE.Clock();let frame=0;const tmp=new THREE.Vector3(),UP=new THR
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;SW=w;SH=h;renderer.setSize(w,h,false);LK.resize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();framePath(w/h<1.05)}
 new ResizeObserver(resize).observe(stage);resize();
 S.claimLoop&&S.claimLoop();
+/* dynamic resolution: if the last ~1.5s averaged under ~48fps, render fewer pixels (15% steps); creep back up when
+   there is headroom, but not back to a level that just proved too slow (that block lifts after a minute). Only measured while the room is on screen. */
+const AQ={last:0,sum:0,n:0,cool:0,ceil:Infinity,ceilT:0};S.quality=()=>({dpr:+dprNow.toFixed(3),min:DPR_MIN,max:DPR_MAX});
+function adapt(now,vis){const ms=now-AQ.last;AQ.last=now;
+  if(!vis||ms>250||now<4000||now<AQ.cool){AQ.sum=AQ.n=0;return}
+  AQ.sum+=ms;if(++AQ.n<90)return;const avg=AQ.sum/AQ.n;AQ.sum=AQ.n=0;let next=dprNow;
+  if(avg>21&&dprNow>DPR_MIN+1e-3){AQ.ceil=dprNow;AQ.ceilT=now+60000;next=Math.max(DPR_MIN,dprNow*.85)}
+  else if(avg<17.6&&dprNow<DPR_MAX-1e-3){const up=Math.min(DPR_MAX,dprNow/.85);if(up<AQ.ceil-1e-3||now>AQ.ceilT)next=up}
+  if(next!==dprNow){dprNow=next;renderer.setPixelRatio(dprNow);resize();AQ.cool=now+2000}}
 function loop(){
   const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;frame++;
   S.pageFrame&&S.pageFrame(performance.now());
-  const vis=S.stageVis!==false||frame<3;
+  const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden);
   // camera target from scroll: scrubbed spline, or (reduced motion) a cut to the nearest chapter
   if(reduce)tgt.fov=stopAt(S.chapter,tgt.p,tgt.t);
   else tgt.fov=pathAt(S.tourP,tgt.p,tgt.t);
@@ -1389,7 +1400,7 @@ function loop(){
   for(const c of flames){const n=Math.sin(t*9+c.ph)*.5+Math.sin(t*23+c.ph*2)*.3+Math.sin(t*3.1+c.ph)*.2;
     if(!reduce){c.f.scale.set(.035+n*.004,.07+n*.012,1);c.f.material.opacity=.85+n*.15}if(c.L)c.L.intensity=LK.candle*(1.2+n*.35)}
   if(!reduce&&performance.now()>nextType)typeStep(performance.now());
-  if(frame%3===0)drawScreen(t);
+  {const k=li*4096+ci*2+(Math.floor(t*2)&1);if(k!==scrKey){scrKey=k;drawScreen(t)}}   // redraw + re-upload the monitor only when the text or cursor changes
   GB.items.forEach(it=>{it.setHover(hover===it.group);const o=it.book===pulled?1:0;it._o=(it._o||0)+(o-(it._o||0))*(reduce?1:Math.min(1,dt*2.5));it.open(it._o)});GB.update(t,dt);
   bookMeshes.forEach(g=>{const isP=(g.userData.hot==='book'&&g.userData.book===pulled)||(g.userData.hot==='resume'&&pulled===-2);const isH=hover===g;
     const z=g.userData.home.z+(isP?.22:isH?.07:0);g.position.z+=(z-g.position.z)*.15;const ry=isP?-.35:0;g.rotation.y+=(ry-g.rotation.y)*.12;const ty=g.userData.home.y+(isP?.04:0);g.position.y+=(ty-g.position.y)*.15});
