@@ -58,7 +58,7 @@ function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255}
 function shade(hex,f){const n=parseInt(hex.slice(1),16);const ch=k=>clamp(Math.round((n>>k&255)*f),0,255);return `rgb(${ch(16)},${ch(8)},${ch(0)})`}
 const roman=n=>{n=+n;if(!n)return '';const m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const [v,k] of m)while(n>=v){s+=k;n-=v}return s};
 
-/* monochrome version of the site's glyph set (lock, chart, eye, rings, moons, circuit, stars, waves, dots, tri) */
+/* monochrome version of the site's glyph set (lock, chart, net, eye, rings, moons, circuit, stars, waves, dots, tri) */
 export function glyphMono(x,a,cx,cy,s,col,lw){
   x.save();x.strokeStyle=x.fillStyle=col;x.lineWidth=lw||Math.max(1.5,s*.05);x.lineCap='round';x.lineJoin='round';
   const ln=()=>x.stroke(),fl=()=>x.fill(),circ=(X,Y,r)=>{x.beginPath();x.arc(X,Y,r,0,7)};
@@ -68,6 +68,10 @@ export function glyphMono(x,a,cx,cy,s,col,lw){
     x.beginPath();x.rect(cx-s*.38,cy-s*.05,s*.76,s*.58);ln();circ(cx,cy+s*.17,s*.08);fl();x.beginPath();x.moveTo(cx,cy+s*.2);x.lineTo(cx,cy+s*.38);ln()}
   else if(a==='chart'){x.beginPath();x.moveTo(cx-s*.45,cy-s*.55);x.lineTo(cx-s*.45,cy+s*.45);x.lineTo(cx+s*.5,cy+s*.45);ln();
     [[-.27,.12,.32,.04,.38],[-.07,-.02,.2,-.1,.26],[.13,-.08,.06,-.14,.12],[.33,-.42,-.12,-.5,-.04]].forEach(([dx,t,bt,wt,wb])=>{x.beginPath();x.moveTo(cx+s*dx,cy+s*wt);x.lineTo(cx+s*dx,cy+s*wb);ln();x.fillRect(cx+s*(dx-.06),cy+s*t,s*.12,s*(bt-t))})}
+  else if(a==='net'){const nd=[[0,-.5],[.46,-.08],[.28,.46],[-.28,.46],[-.46,-.08]].map(([u,v])=>[cx+u*s,cy+v*s]);
+    x.beginPath();nd.forEach(([X,Y],i)=>i?x.lineTo(X,Y):x.moveTo(X,Y));x.closePath();ln();
+    x.beginPath();nd.forEach(([X,Y])=>{x.moveTo(cx,cy);x.lineTo(X,Y)});ln();
+    nd.forEach(([X,Y])=>{circ(X,Y,s*.075);fl()});circ(cx,cy,s*.15);ln();circ(cx,cy,s*.06);fl()}
   else if(a==='rings'){[.5,.36,.22].forEach(r=>{circ(cx,cy,s*r);ln()});circ(cx,cy,s*.08);fl()}
   else if(a==='moons'){[-1,0,1].forEach(k=>{const y=cy+k*s*.55;circ(cx,y,s*.2);if(k===0)fl();else{ln();x.beginPath();x.arc(cx,y,s*.2,-Math.PI/2,Math.PI/2,k<0);fl()}})}
   else if(a==='circuit'){x.beginPath();x.moveTo(cx,cy-s*.7);x.lineTo(cx,cy-s*.2);x.lineTo(cx+s*.3,cy+s*.1);x.lineTo(cx+s*.3,cy+s*.6);x.moveTo(cx,cy-s*.2);x.lineTo(cx-s*.3,cy+s*.1);x.lineTo(cx-s*.3,cy+s*.7);ln();
