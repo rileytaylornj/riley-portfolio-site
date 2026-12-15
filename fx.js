@@ -1,6 +1,6 @@
-/* fx.js — atmosphere: rain on the glass, rain outside, lightning + thunder, recorded rain + synthesized thunder/UI audio, cursor ether.
+/* fx.js — atmosphere: rain on the glass, rain outside, lightning, cursor ether. The site is silent by design.
    setupFX({THREE, scene, camera, LK, WX0, WX1, WY0, WY1, WCX, BZ, small, reduce, renderer?, canvas?})
-   -> {update(t,dt), flash(), audio:{toggle(), enabled, ui(name)}}
+   -> {update(t,dt), flash()}
    Call after setupLook. Pass renderer if you can (else it is captured on the first frame). */
 export function setupFX(ctx) {
   const {THREE, scene, camera, LK, WX0, WX1, WY0, WY1, WCX, BZ, small = false, reduce = false} = ctx;
@@ -213,7 +213,6 @@ export function setupFX(ctx) {
     if (now - fStart < .5 || pend) return;
     pend = true; fSoft = !!reduce;
     if (!fSoft) {const x0 = rand(-28, 30); buildBolt(x0, -125); skyFlash.position.x = x0 * .9;}
-    audio._thunder(rand(1.2, 3.6), rand(.7, 1));
   }
 
   /* ---------------- cursor ether ---------------- */
@@ -246,72 +245,6 @@ export function setupFX(ctx) {
     };
   }
 
-  /* ---------------- audio (off by default; recorded rain bed, synthesized thunder + UI) ---------------- */
-  const audio = (() => {
-    let ac = null, master = null, on = false, noise = null, brown = null, sfx = null, suspendT = 0;
-    const mkNoise = (sec, brownish) => {const n = ac.sampleRate * sec, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0;
-      for (let i = 0; i < n; i++) {const w = Math.random() * 2 - 1; if (brownish) {l = (l + .02 * w) / 1.02; d[i] = l * 3.5;} else d[i] = w;} return b;};
-    const src = (buf, loop = true) => {const s = ac.createBufferSource(); s.buffer = buf; s.loop = loop; return s;};
-    const filt = (type, f, q = .7) => {const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b;};
-    const gain = v => {const g = ac.createGain(); g.gain.value = v; return g;};
-    const chain = (...n) => {for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1];};
-    function init() {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-      ac = new AC(); master = gain(0); master.connect(ac.destination);
-      sfx = gain(1); sfx.connect(master);
-      noise = mkNoise(3, false); brown = mkNoise(4, true);
-      // rain bed: a real CC0 recording of light rain on an indoor window (see assets/LICENSES.md),
-      // fetched only when sound is first switched on. The file carries RAIN_PAD s of wrap-around audio at
-      // each end, so the loop points sit in continuous material and stay seamless even if a decoder adds padding.
-      const RAIN_PAD = .25, RAIN_LOOP = 56;
-      const rainG = gain(0); chain(rainG, master);
-      fetch(new URL('./assets/audio/rain-window.mp3', import.meta.url)).then(r => r.arrayBuffer())
-        .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no)))
-        .then(buf => {
-          const s = src(buf); s.loopStart = RAIN_PAD; s.loopEnd = Math.min(RAIN_PAD + RAIN_LOOP, buf.duration);
-          s.connect(rainG); s.start(0, RAIN_PAD);
-          rainG.gain.setTargetAtTime(.6, ac.currentTime, .8);
-        }).catch(() => {});
-      return true;
-    }
-    function env(g, t0, a, peak, d) {g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(1e-4, t0 + a + d);}
-    function burst(t0, dur, type, f, q, peak, a = .002, rate = 1) {const s = src(noise, false), g = gain(0); s.playbackRate.value = rate;
-      chain(s, filt(type, f, q), g, sfx); env(g, t0, a, peak, dur); s.start(t0, Math.random() * 2, a + dur + .05); return s;}
-    function tone(t0, f, dur, peak, type = 'sine') {const o = ac.createOscillator(), g = gain(0); o.type = type; o.frequency.value = f; chain(o, g, sfx); env(g, t0, .004, peak, dur); o.start(t0); o.stop(t0 + dur + .1); return o;}
-    function thunderNow(power) {
-      const t0 = ac.currentTime + .02, s = src(brown, false), f = filt('lowpass', 900, .8), g = gain(0);
-      chain(s, f, g, sfx); f.frequency.setValueAtTime(900, t0); f.frequency.exponentialRampToValueAtTime(90, t0 + 4);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.9 * power, t0 + .08); g.gain.linearRampToValueAtTime(.45 * power, t0 + .6);
-      g.gain.linearRampToValueAtTime(.7 * power, t0 + 1.1); g.gain.exponentialRampToValueAtTime(1e-4, t0 + 6); s.start(t0, Math.random(), 6.2);
-      burst(t0, .5, 'bandpass', 600, .5, .25 * power, .01);   // crack
-    }
-    const UI = {
-      hover: () => burst(ac.currentTime, .02, 'highpass', 3500, .7, .05),
-      click: () => {const t0 = ac.currentTime; [[1046, .05, 1.6], [2890, .02, .9], [5650, .008, .5], [1568, .025, 1.2]].forEach(([f, p, d]) => tone(t0, f, d, p));},
-      book: () => {const t0 = ac.currentTime, s = src(noise, false), f = filt('bandpass', 400, 1.2), g = gain(0);
-        chain(s, f, g, sfx); f.frequency.setValueAtTime(350, t0); f.frequency.exponentialRampToValueAtTime(2400, t0 + .35);
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.18, t0 + .15); g.gain.exponentialRampToValueAtTime(1e-4, t0 + .5); s.start(t0, Math.random(), .6);
-        for (let i = 0; i < 4; i++) burst(t0 + .28 + i * rand(.05, .09), .06, 'bandpass', rand(2500, 5000), 1.5, .06);},
-      type: () => {const t0 = ac.currentTime; burst(t0, .018, 'highpass', 1800, .8, .07); tone(t0, rand(140, 190), .03, .05, 'triangle');},
-      thunder: () => thunderNow(1)
-    };
-    return {
-      get enabled() {return on;},
-      toggle(force) {
-        const want = force === undefined ? !on : !!force;
-        if (want && !ac && !init()) return false;
-        if (!ac) return on;
-        on = want; clearTimeout(suspendT);
-        if (on) {ac.resume(); master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(.8, ac.currentTime, .6);}
-        else {master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0, ac.currentTime, .2); suspendT = setTimeout(() => {if (!on) ac.suspend();}, 1500);}
-        return on;
-      },
-      ui(name) {if (!on || !ac || !UI[name]) return; try {UI[name]();} catch (e) {}},
-      _thunder(delay, power) {if (!on || !ac) return; setTimeout(() => on && thunderNow(power), delay * 1000);},
-      _tick() {}   // kept for update(); the old synthesized drip pings were removed
-    };
-  })();
-
   /* ---------------- update ---------------- */
   function update(t, dt) {
     now = t;
@@ -332,9 +265,8 @@ export function setupFX(ctx) {
     if (skyL && P.sky) skyL.intensity = P.sky.intensity * (1 + fEnv * 14);
     if (hemiL && P.hemi) hemiL.intensity = P.hemi.intensity * (1 + fEnv * 1.5);
     if (ether) ether(dt);
-    audio._tick(t);
   }
 
-  const api = {update, flash, _hold: null, audio: {toggle: f => audio.toggle(f), get enabled() {return audio.enabled;}, ui: n => audio.ui(n)}, capture};
+  const api = {update, flash, _hold: null, capture};
   return api;
 }

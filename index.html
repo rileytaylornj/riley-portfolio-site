@@ -352,7 +352,6 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
       <button type="button" data-go="resume">Resume</button>
       <button type="button" data-go="term">Terminal</button>
       <button type="button" data-go="lights">Lights</button>
-      <button type="button" id="sndBtn" aria-pressed="false">Sound off</button>
     </div>
     <a class="btn talk mag" href="#contact" data-go="contact">Let's talk <span class="ar">↗</span></a>
   </nav>
@@ -792,6 +791,12 @@ if(fine){
 const menuBtn=$('#menuBtn');
 const closeMenu=()=>{top.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')};
 menuBtn.addEventListener('click',()=>{const o=top.classList.toggle('open');menuBtn.setAttribute('aria-expanded',o);menuBtn.textContent=o?'Close':'Menu'});
+
+/* Escape: an open book, resume, terminal or menu closes first (dialogs close themselves); with nothing open, glide back to the top */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+  if(top.classList.contains('open')){closeMenu();menuBtn.textContent='Menu';return}
+  pend=null;S.hideTip();scrollTo({top:0,behavior:reduceM?'auto':'smooth'})});
 
 /* one frame of page logic: called from the 3D render loop (or our own fallback loop) */
 let lastCh='',lastSide='',lastTop=null,lastSolid=null,fN=0;
@@ -1255,8 +1260,6 @@ scene.traverse(o=>{if(!o.isMesh)return;const m=Array.isArray(o.material)?o.mater
 const LK=setupLook({THREE,renderer,scene,camera,stage,small});LK.setQuality(tier);
 scene.traverse(o=>{if(o.isLight&&o.userData.tierMin>tier)o.visible=false});
 const FX=setupFX({THREE,scene,camera,LK,WX0,WX1,WY0,WY1,WCX,BZ,small,reduce,renderer,canvas});S.fx=FX;
-{const sb=document.getElementById('sndBtn');if(sb)sb.addEventListener('click',()=>{const on=FX.audio.toggle();sb.setAttribute('aria-pressed',on);sb.textContent=on?'Sound on':'Sound off'})}
-document.getElementById('cmd')?.addEventListener('keydown',()=>FX.audio.ui('type'));
 const GL=new GLTFLoader();let glbPending=0;
 function glb(url,fn){glbPending++;import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});fn(r);glbPending--},()=>glbPending--)}).catch(()=>glbPending--)}
 glb('assets/models/vase-flowers.glb',r=>{['Flowers1','GlassAlpha'].forEach(n=>{const o=r.getObjectByName(n);if(o)o.visible=false});r.scale.setScalar(1.3);r.position.set(WCX+.72,WY0+.01,BZ+.12);r.rotation.y=-.4;
@@ -1318,7 +1321,7 @@ stage.addEventListener('pointermove',e=>{
   else if(drag){lookT.x=Math.max(-.9,Math.min(.9,drag.lx-(e.clientX-drag.x)/r.width*2.2));lookT.y=Math.max(-.5,Math.min(.5,drag.ly-(e.clientY-drag.y)/r.height*1.2))}
   if(e.pointerType!=='mouse')return;
   const o=e.target===canvas?pick(e):null;
-  if(o!==hover){hover=o;stage.classList.toggle('hov',!!o);if(o)FX.audio.ui('hover')}
+  if(o!==hover){hover=o;stage.classList.toggle('hov',!!o)}
   if(o&&S.tips[o.userData.hot])S.showTip(o.userData.hot,e.clientX,e.clientY);else S.hideTip()});
 stage.addEventListener('pointerleave',()=>{hover=null;S.hideTip();stage.classList.remove('hov');lookT.set(0,0)});
 stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:lookT.x,ly:lookT.y}});
@@ -1326,13 +1329,12 @@ stage.addEventListener('pointerup',e=>{
   const moved=drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;drag=null;if(moved)return;
   if(e.target!==canvas)return;
   const o=pick(e);if(!o)return;const k=o.userData.hot;
-  if(k==='book'){const i=o.userData.book;FX.audio.ui('book');pulled=i;S.toChapter('shelf');setTimeout(()=>S.openBook(i),reduce?0:1300);return}
+  if(k==='book'){const i=o.userData.book;pulled=i;S.toChapter('shelf');setTimeout(()=>S.openBook(i),reduce?0:1300);return}
   if(k==='resume'){pulled=-2;S.toChapter('shelf',()=>S.openResume());return}
   if(k==='monitor'||k==='tower'){S.toChapter('desk',()=>S.openTerm());return}
   if(k==='lamp'){S.lights();return}
-  if(k==='cat'){S.onPet&&S.onPet();FX.audio.ui('click')}
+  if(k==='cat'){S.onPet&&S.onPet()}
   if(k==='window'){if(S.held==='window')FX.flash();else S.toChapter('window');return}
-  FX.audio.ui('click');
   S.showTip(k,e.clientX,e.clientY);
   if(e.pointerType!=='mouse')setTimeout(S.hideTip,2600)});
 

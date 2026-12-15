@@ -40,11 +40,3 @@ Optimization does not change the license. CC-BY-4.0 assets REQUIRE attribution (
 "Sheen Wood Leather Sofa" and "Diffuse Transmission Plant" by Eric Chadwick / Darmstadt Graphics Group (based on CC0 originals by Fran Calvente and Rico Cilliers);
 "Lights Punctual Lamp" by DGG — all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via KhronosGroup/glTF-Sample-Assets, resized/recompressed.
 HDRIs: Poly Haven (CC0).
-
-## Audio (assets/audio/)
-
-| File | Source | Author | License |
-|---|---|---|---|
-| rain-window.mp3 | https://freesound.org/people/nicoproson/sounds/648529/ ("RAIN on glass window.wav", light rain on a glass window, recorded indoors) | nicoproson | CC0-1.0 |
-
-Edited for the site: a steady 56 s section (1:04 to 2:00) was high-passed at 90 Hz, low-passed at 12.5 kHz, given a 4 s equal-power crossfade at the loop point, padded with 0.25 s of wrap-around audio at each end, normalized to -1 dBFS and encoded as 96 kbps stereo MP3 (~660 KB). It is fetched only when the visitor turns sound on.
