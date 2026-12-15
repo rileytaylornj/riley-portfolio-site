@@ -24,3 +24,8 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 - Books are now CS Lockbox (links to cslockbox.com) and the CS2 Market Analysis Bot (links to its GitHub repo), with new lock and chart glyphs. Opened books show real write-ups and link buttons.
 - Desk lamp moved to the back-left corner with its arm reaching forward, so it no longer clips through the monitor.
 - Still marked `<!-- EDIT -->`: what Riley is looking for next (About). Project years are blank until filled in.
+
+## Phones (2026-12-15)
+- The room used to ask for ~920 MB of GPU memory because every material loaded its own copy of the same 2K textures, so phone browsers killed the tab. Each texture file is now loaded and uploaded once and shared (desktop looks the same and uses ~550 MB).
+- Phones and tablets load the half-size texture set in `tex/m/` (about 200 MB of GPU memory, 10 MB download instead of 27 MB). `?tex=full` or `?tex=small` forces either set. If you regenerate a texture in `tex/`, also save a half-size copy in `tex/m/`.
+- If the 3D room can't start within 25 seconds, or the browser drops WebGL, the page opens anyway with a note and the rest of the site works.
