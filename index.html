@@ -24,7 +24,9 @@ addEventListener('unhandledrejection',function(e){var r=e.reason;D.add('async: '
 <meta name="claude:search" content="An interactive 3D portfolio homepage: a lived-in studio apartment at night overlooking an occult art deco city. Scrolling flies the camera through the room, from the window to the desk to the bookshelf, with bold condensed headlines overlaid on the scene. Books on the shelf open projects, the desk computer runs a terminal. Dark plum, bone, amber, neon red and spectral green, rendered live in WebGL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500;700&family=Spline+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- fonts load without blocking the first paint (the loading screen shows straight away, text swaps in when they land) -->
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500;700&family=Spline+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500;700&family=Spline+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:dark;--bg:#120c18;--night:#0b0710;--ink:#eadfc8;--dim:#a99bb5;--amber:#f2a541;--red:#ff3b4a;--green:#3cf2b0;--plum:#2a1d3a;
 --disp:"Anton","Bebas Neue","Oswald",Impact,"Arial Narrow",sans-serif;--body:"Spline Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--serif:"Cinzel",Georgia,serif;
@@ -1031,12 +1033,13 @@ document.addEventListener('click',e=>{
 import * as THREE from './vendor/three/three.module.min.js';
 import {RoundedBoxGeometry} from './vendor/three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from './vendor/three/addons/environments/RoomEnvironment.js';
-import {mergeVertices} from './vendor/three/addons/utils/BufferGeometryUtils.js';
+import {mergeVertices,mergeGeometries} from './vendor/three/addons/utils/BufferGeometryUtils.js';
 import {setupLook} from './render.js';
 import {buildPC} from './pc.js';
 import {buildShelfBooks} from './grimoire.js';
 import {setupFX} from './fx.js';
 import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
+import {mergeStatic} from './batch.js';
 
 const $=s=>document.querySelector(s);
 const bar=$('#bar'),loadMsg=$('#loadMsg');
@@ -1094,22 +1097,31 @@ const hotRoots=[];
 function hot(o,key,data={}){o.userData.hot=key;Object.assign(o.userData,data);hotRoots.push(o);return o}
 
 /* ---------- textures ---------- */
-function plaster(x,w,h,base){x.fillStyle=base;x.fillRect(0,0,w,h);
-  for(let i=0;i<w*h/30;i++){const v=Math.random();x.fillStyle=v<.5?`rgba(0,0,0,${Math.random()*.12})`:`rgba(255,240,220,${Math.random()*.05})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}
-  x.fillStyle='rgba(234,223,200,.07)';for(let y=6;y<h;y+=14)for(let xx=(y/14%2)*7;xx<w;xx+=14){x.beginPath();x.arc(xx,y,1.2,0,7);x.fill()}}
-const wallTex=ctex(1024,1024,(x,w,h)=>plaster(x,w,h,'#3a2848'),{rep:[4,2]});
 const woodTex=(base,rep=[1,1])=>ctex(1024,1024,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);
   for(let i=0;i<520;i++){const dark=Math.random()<.6;x.strokeStyle=`rgba(${dark?'0,0,0':'255,220,190'},${Math.random()*(dark?.16:.07)})`;x.lineWidth=Math.random()*2.2+.3;x.beginPath();const y=Math.random()*h,ph=Math.random()*6,amp=2+Math.random()*5;x.moveTo(0,y);for(let xx=0;xx<=w;xx+=16)x.lineTo(xx,y+Math.sin(xx*.006+ph)*amp+Math.sin(xx*.03+i)*1.2);x.stroke()}
   for(let k=0;k<3;k++){const cx=Math.random()*w,cy=Math.random()*h;for(let r=3;r<40;r+=3){x.strokeStyle=`rgba(0,0,0,${.18-r*.004})`;x.lineWidth=1.2;x.beginPath();x.ellipse(cx,cy,r*2.4,r*.55,0,0,7);x.stroke()}}},{rep});
 const bump=t=>{const b=new THREE.CanvasTexture(t.image);b.wrapS=b.wrapT=THREE.RepeatWrapping;b.repeat.copy(t.repeat);b.anisotropy=t.anisotropy;return b};
-const TL=new THREE.TextureLoader();let texPending=0,texTotal=0;
+let texPending=0,texTotal=0;
 /* each texture file is fetched and uploaded to the GPU once; materials get clones that share it (repeat is per clone).
-   Phones and tablets load the 512 px set in tex/m/: the full set needs ~350 MB of GPU memory, more than mobile browsers allow a tab. */
-const TEXDIR=TEX_SMALL?'tex/m/':'tex/',TC=new Map();
+   Phones and tablets only ever load the 512 px set in tex/m/: the full set needs ~350 MB of GPU memory, more than mobile browsers allow a tab.
+   Desktops open the room on that small set too (1.5 MB instead of ~19 MB), then S.upgradeTextures() streams the full set in behind
+   it and swaps each map as it arrives, so the finished room is exactly the full-resolution one. ?tex=full skips the small step.
+   Images are decoded off the main thread (img.decode) before upload, so the swap doesn't stall a frame. */
+const TFULL=!TEX_SMALL&&TQ==='full',TEXDIR=TFULL?'tex/':'tex/m/',TC=new Map();
+function loadImg(url){return new Promise((res,rej)=>{const img=new Image();img.decoding='async';img.onerror=rej;img.src=url;
+  (img.decode?img.decode():Promise.reject()).then(()=>res(img),()=>{if(img.complete&&img.naturalWidth)res(img);else img.onload=()=>res(img)})})}
 function T(n,srgb,rep){let c=TC.get(n);
-  if(!c){texPending++;texTotal++;c={kids:[]};c.base=TL.load(TEXDIR+n+'.jpg',()=>{texPending--;c.done=true;c.kids.forEach(k=>k.needsUpdate=true)},undefined,()=>texPending--);
-    const b=c.base;b.wrapS=b.wrapT=THREE.RepeatWrapping;b.anisotropy=TEX_SMALL?Math.min(4,maxAniso):maxAniso;if(srgb)b.colorSpace=THREE.SRGBColorSpace;TC.set(n,c)}
+  if(!c){texPending++;texTotal++;c={n,kids:[]};const b=c.base=new THREE.Texture();
+    b.wrapS=b.wrapT=THREE.RepeatWrapping;b.anisotropy=TEX_SMALL?Math.min(4,maxAniso):maxAniso;if(srgb)b.colorSpace=THREE.SRGBColorSpace;TC.set(n,c);
+    loadImg(TEXDIR+n+'.jpg').then(img=>{b.image=img;c.done=true;c.kids.forEach(k=>k.needsUpdate=true)},()=>{window.__diag.add('texture failed: '+n)}).finally(()=>texPending--)}
   const t=c.base.clone();if(!c.done)t.version=0;/* clone() flags an upload; wait for the image */t.repeat.set(...rep);c.kids.push(t);return t}
+S.upgradeTextures=async()=>{if(TEX_SMALL||TFULL)return;
+  const jobs=[...TC.values()].filter(c=>c.done).map(c=>({c,p:loadImg('tex/'+c.n+'.jpg').catch(()=>null)}));   // fetch in parallel, swap one by one
+  for(const {c,p} of jobs){const img=await p;if(!img)continue;
+    c.base.image=img;c.kids.forEach(k=>{k.image=img;k.needsUpdate=true});
+    if(c.kids[0])renderer.initTexture(c.kids[0]);   // upload now (one map per step), not all at once on the next frame
+    await new Promise(r=>requestAnimationFrame(()=>r()))}
+  S.texFull=true};
 function pbr(n,rep=[1,1],o={}){const {ao,metal,ns,phys,...rest}=o;const m={map:T(n+'_albedo',true,rep),normalMap:T(n+'_normal',false,rep),roughnessMap:T(n+'_rough',false,rep),roughness:1,...rest};
   if(ao){m.aoMap=T(n+'_ao',false,rep);m.aoMapIntensity=ao}
   if(metal){m.metalnessMap=T(metal,false,rep);m.metalness=1}
@@ -1118,15 +1130,6 @@ function pbr(n,rep=[1,1],o={}){const {ao,metal,ns,phys,...rest}=o;const m={map:T
 const woodMat=(base,rep=[1,1],rough=.55,extra={})=>pbr('wood_dark',[rep[0]*1.5,rep[1]*1.5],{phys:true,clearcoat:.18,clearcoatRoughness:.55,ns:.9,...extra});
 const paintM=(rep=[1.6,1.6])=>pbr('paint_chipped',rep);
 const brassM=pbr('brass_aged',[1,1],{metal:'brass_metal',ns:.4});
-const floorTex=ctex(1024,1024,(x,w,h)=>{const pw=128;for(let c=0;c<w/pw;c++){let y=-Math.random()*300;while(y<h){const L=200+Math.random()*300;const l=20+Math.random()*10;x.fillStyle=`hsl(${330+Math.random()*20},${18+Math.random()*10}%,${l*.55}%)`;x.fillRect(c*pw,y,pw,L);
-  for(let i=0;i<30;i++){x.strokeStyle=`rgba(0,0,0,${Math.random()*.2})`;x.beginPath();const xx=c*pw+Math.random()*pw;x.moveTo(xx,y);x.lineTo(xx+Math.random()*4-2,y+L);x.stroke()}
-  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(c*pw,y,pw,3);x.fillRect(c*pw,y,2,L);y+=L}}},{rep:[3,2]});
-const rugTex=ctex(1024,1024,(x,w,h)=>{x.fillStyle='#3a1426';x.fillRect(0,0,w,h);const c=w/2;
-  const ring=(r,col,lw,dash)=>{x.setLineDash(dash||[]);x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.arc(c,c,r,0,7);x.stroke()};
-  ring(500,'#1d0a14',40);ring(470,'#f2a541',4,[6,14]);ring(440,'#c9b48f',3);ring(330,'#5a2a40',60);ring(300,'#eadfc8',2,[2,8]);ring(200,'#ff3b4a',3);ring(120,'#eadfc8',2);
-  x.setLineDash([]);x.strokeStyle='#f2a541';x.lineWidth=4;x.beginPath();x.moveTo(c,c-90);x.lineTo(c+78,c+45);x.lineTo(c-78,c+45);x.closePath();x.stroke();
-  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;x.save();x.translate(c+Math.cos(a)*385,c+Math.sin(a)*385);x.rotate(a);x.fillStyle=i%2?'#eadfc8':'#f2a541';x.beginPath();x.moveTo(-10,0);x.lineTo(0,-16);x.lineTo(10,0);x.lineTo(0,16);x.fill();x.restore()}
-  for(let i=0;i<50000;i++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,230,210'},${Math.random()*.08})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}});
 const corkTex=ctex(256,256,(x,w,h)=>{x.fillStyle='#7a5a3a';x.fillRect(0,0,w,h);for(let i=0;i<6000;i++){x.fillStyle=`rgba(${Math.random()<.5?'40,20,10':'220,180,130'},${Math.random()*.4})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}},{rep:[2,1]});
 const noteTex=(lines,bg='#eadfc8',ink='#2a1d3a')=>ctex(512,512,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);for(let i=0;i<5;i++){x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=2;x.beginPath();x.moveTo(0,180+i*76);x.lineTo(w,180+i*76);x.stroke()}x.fillStyle=ink;x.font='700 64px JetBrains Mono, monospace';lines.forEach((l,i)=>x.fillText(l,36,110+i*90))});
 
@@ -1186,24 +1189,36 @@ spr(moonTex,6,-13,15,-120,false);
 spr(glowTex('rgba(255,240,210,.35)'),22,-13,15,-121);
 const winTex=ctex(256,512,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(let y=8;y<h;y+=16)for(let xx=6;xx<w;xx+=12){const r=Math.random();if(r<.28){x.fillStyle=r<.06?'#ffd9a0':r<.2?'#f2a541':'#b8743a';x.globalAlpha=.4+Math.random()*.6;x.fillRect(xx,y,6,9)}}x.globalAlpha=1});
 const bldCols=['#1c1428','#221830','#181222','#241a2e'];
+/* the skyline is ~180 buildings: they're baked into ONE mesh (vertex colour, window-map repeat baked into the UVs, per-vertex
+   window brightness) instead of ~350 separate draw calls. Same random sequence, so the same skyline as before. */
+const cityParts=[],cityM4=new THREE.Matrix4(),cityQ=new THREE.Quaternion(),cityE=new THREE.Euler(),cityC=new THREE.Color();
+function cityPart(geo,x,y,z,ry,col,rx,ry2,ei){cityE.set(0,ry,0);cityM4.compose(new THREE.Vector3(x,y,z),cityQ.setFromEuler(cityE),new THREE.Vector3(1,1,1));geo.applyMatrix4(cityM4);
+  const n=geo.attributes.position.count,uv=geo.attributes.uv;for(let i=0;i<n;i++)uv.setXY(i,uv.getX(i)*rx,uv.getY(i)*ry2);
+  cityC.set(col);const c=new Float32Array(n*3),e=new Float32Array(n);for(let i=0;i<n;i++){c[i*3]=cityC.r;c[i*3+1]=cityC.g;c[i*3+2]=cityC.b;e[i]=ei}
+  geo.setAttribute('color',new THREE.BufferAttribute(c,3));geo.setAttribute('eI',new THREE.BufferAttribute(e,1));cityParts.push(geo)}
 function building(x,z,w,d,top,lit=1){const h=top+40;
-  const t=winTex.clone();t.repeat.set(Math.max(1,w/5),Math.max(1,h/10));t.needsUpdate=true;
-  const m=std({color:bldCols[(rnd()*4)|0],roughness:.9,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:lit*R(.6,1.4)});
-  const b=box(w,h,d,m,x,top-h/2,z);
+  const rx=Math.max(1,w/5),ry=Math.max(1,h/10);
+  const col=bldCols[(rnd()*4)|0],ei=lit*R(.6,1.4);
+  cityPart(new THREE.BoxGeometry(w,h,d),x,top-h/2,z,0,col,rx,ry,ei);
   const k=rnd();
-  if(k<.25){const c=mesh(new THREE.ConeGeometry(w*.5,Math.min(w*.45,1.6),4),mat(m.color.getStyle(),.9),x,top+Math.min(w*.45,1.6)/2,z);c.rotation.y=Math.PI/4}
-  else if(k<.5){box(w*.7,w*.3,d*.7,b.material,x,top+w*.15,z);box(w*.4,w*.3,d*.4,b.material,x,top+w*.45,z);cyl(.04,.04,w*.5,mat('#333'),x,top+w*.85,z)}
-  else if(k<.6){cyl(.02,.02,w*.6,mat('#222'),x,top+w*.3,z);sph(.04,glow('#ff3b4a',3),x,top+w*.6,z)}
-  return b}
+  if(k<.25){const ch=Math.min(w*.45,1.6);cityPart(new THREE.ConeGeometry(w*.5,ch,4),x,top+ch/2,z,Math.PI/4,col,1,1,0)}
+  else if(k<.5){cityPart(new THREE.BoxGeometry(w*.7,w*.3,d*.7),x,top+w*.15,z,0,col,rx,ry,ei);cityPart(new THREE.BoxGeometry(w*.4,w*.3,d*.4),x,top+w*.45,z,0,col,rx,ry,ei);cyl(.04,.04,w*.5,mat('#333'),x,top+w*.85,z)}
+  else if(k<.6){cyl(.02,.02,w*.6,mat('#222'),x,top+w*.3,z);sph(.04,glow('#ff3b4a',3),x,top+w*.6,z)}}
 for(let i=0;i<170;i++){const z=-R(16,95),spread=Math.abs(z)*.35;const x=R(-spread,spread);if(Math.abs(x-1.5)<3.5&&z<-35&&z>-58)continue;building(x,z,R(1.5,4)*(1+Math.abs(z)/60),R(2,5),R(-1,1.6)+Math.abs(z)*.028,1)}
 for(let x=-7;x<8;x+=R(2.4,3.6))building(x,-R(10,12),R(2,3),R(2,3),R(-.6,.4),1.3);
+{const cityMap=winTex.clone();cityMap.needsUpdate=true;
+ const cm=std({color:'#fff',roughness:.9,emissive:'#ffffff',emissiveMap:cityMap,emissiveIntensity:1,vertexColors:true});
+ cm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float eI;varying float vEI;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEI=eI;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vEI;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vEI;')};
+ cm.customProgramCacheKey=()=>'cityEI';
+ const city=new THREE.Mesh(mergeGeometries(cityParts),cm);city.name='city';city.userData.noShadow=true;scene.add(city);cityParts.length=0}
 const spireMap=winTex.clone();spireMap.repeat.set(2,8);spireMap.needsUpdate=true;
 const spireM=std({color:'#10201e',roughness:.6,metalness:.3,emissive:'#3cf2b0',emissiveMap:spireMap,emissiveIntensity:.8});
 const SP=new THREE.Vector3(1.5,0,-46);
 box(3,43,3,spireM,SP.x,-18.5,SP.z);box(2.3,1.6,2.3,spireM,SP.x,3.8,SP.z);box(1.6,1.4,1.6,spireM,SP.x,5.3,SP.z);box(1,1.2,1,spireM,SP.x,6.6,SP.z);
 mesh(new THREE.ConeGeometry(.5,2.4,4),glow('#3cf2b0',2.2),SP.x,8.4,SP.z).rotation.y=Math.PI/4;
-const sig=new THREE.Mesh(new THREE.TorusGeometry(.8,.05,8,48),glow('#3cf2b0',4));sig.position.set(SP.x,10.2,SP.z);scene.add(sig);
-const sig2=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,8,40),glow('#3cf2b0',4));sig2.position.copy(sig.position);scene.add(sig2);
+const sig=new THREE.Mesh(new THREE.TorusGeometry(.8,.05,8,48),glow('#3cf2b0',4));sig.position.set(SP.x,10.2,SP.z);scene.add(sig);sig.userData.live=true;
+const sig2=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,8,40),glow('#3cf2b0',4));sig2.position.copy(sig.position);scene.add(sig2);sig2.userData.live=true;
 spr(glowTex('rgba(60,242,176,.55)'),12,SP.x,10.4,SP.z-2);
 spr(glowTex('rgba(60,242,176,.3)'),34,SP.x,13,SP.z-8);
 const beam=mesh(new THREE.CylinderGeometry(.9,.25,14,24,1,true),new THREE.MeshBasicMaterial({color:'#3cf2b0',transparent:true,opacity:.12,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}),SP.x,17,SP.z);
@@ -1309,7 +1324,7 @@ const smokeTex=glowTex('rgba(190,182,200,.55)');
 function candle(p,x,y,z,h=.12,r=.025,light=false){const g=group(x,y,z,p);const wax=cyl(r,r*1.05,h,mat('#eadfc8',.7,0,{emissive:'#f2a541',emissiveIntensity:.08}),0,h/2,0,g,16).material;
   for(let i=0;i<3;i++){const d=sph(r*.3,mat('#eadfc8',.6),Math.cos(i*2)*r,h-R(.005,h*.5),Math.sin(i*2)*r,g,8);d.scale.y=2.2}
   const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));f.scale.set(.035,.07,1);f.position.y=h+.035;g.add(f);
-  const core=sph(.007,glow('#fff1c8',8),0,h+.022,0,g,8);core.scale.y=2;
+  const core=sph(.007,glow('#fff1c8',8),0,h+.022,0,g,8);core.scale.y=2;core.userData.live=true;wax.userData.live=true;   // both change with the lights (batch.js leaves them alone)
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));halo.scale.set(.35,.35,1);halo.position.y=h+.04;g.add(halo);
   let L=null;if(light){L=new THREE.PointLight('#ffa64a',1.2,2.5,2);L.position.y=h+.08;g.add(L)}
   // lights-off: a thin smoke wisp curls up from the wick for a few seconds (hidden the rest of the time)
@@ -1544,7 +1559,10 @@ candle(scene,-1.05,0,-2.25,.16,.035,true);
 
 /* ---------- walls: string lights, clock, plants, guitar ---------- */
 step(62,'Stringing the fairy lights');await yieldPaint();
-const bulbs=[],bulbM=glow('#ffcf7a',2.2);{const bm=bulbM;for(let k=0;k<3;k++){const x0=[-3.9,-1.3,1.3][k],x1=x0+2.6;for(let i=0;i<=13;i++){const t=i/13;const x=x0+(x1-x0)*t,y=3.0-Math.sin(t*Math.PI)*.22;bulbs.push(sph(.018,bm,x,y,BZ+.12,scene,8))}
+// fairy bulbs: one instanced mesh (one draw call for all 42); bulbs.flick() re-scales a random one
+const bulbM=glow('#ffcf7a',2.2),bulbP=[];const bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,8,8),bulbM,42);bulbs.receiveShadow=true;scene.add(bulbs);
+bulbs.flick=()=>{const i=(Math.random()*bulbP.length)|0;bulbs.setMatrixAt(i,new THREE.Matrix4().makeScale(...Array(3).fill(Math.random()<.5?.7:1)).setPosition(bulbP[i]));bulbs.instanceMatrix.needsUpdate=true};
+{for(let k=0;k<3;k++){const x0=[-3.9,-1.3,1.3][k],x1=x0+2.6;for(let i=0;i<=13;i++){const t=i/13;const x=x0+(x1-x0)*t,y=3.0-Math.sin(t*Math.PI)*.22;const p=new THREE.Vector3(x,y,BZ+.12);bulbs.setMatrixAt(bulbP.length,new THREE.Matrix4().setPosition(p));bulbP.push(p)}
   const c=new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>new THREE.Vector3(x0+(x1-x0)*t,3.0-Math.sin(t*Math.PI)*.22+.02,BZ+.12)));mesh(new THREE.TubeGeometry(c,30,.003,4),mat('#111'))}}
 const clock=group(3.98,2.2,-.6);clock.rotation.y=-Math.PI/2;
 {const face=cyl(.24,.24,.03,mat('#eadfc8',.7),0,0,0,clock,48);face.rotation.x=Math.PI/2;
@@ -1567,16 +1585,40 @@ const clock=group(3.98,2.2,-.6);clock.rotation.y=-Math.PI/2;
 
 /* ---------- shadows ---------- */
 scene.traverse(o=>{if(!o.isMesh)return;const m=Array.isArray(o.material)?o.material[0]:o.material;const wp=o.getWorldPosition(new THREE.Vector3());
-  if(wp.z<-6){o.castShadow=o.receiveShadow=false;return}
+  if(wp.z<-6||o.userData.noShadow){o.castShadow=o.receiveShadow=false;return}
   const lit=(m.emissiveIntensity||0)>1||m.transparent||m.isMeshBasicMaterial;o.castShadow=!lit;o.receiveShadow=!m.isMeshBasicMaterial});
 
 /* ---------- light + post (render.js) ---------- */
 const LK=setupLook({THREE,renderer,scene,camera,stage,small,phone:TEX_SMALL});LK.setQuality(tier);
+Object.assign(window,{__R:renderer,__scene:scene,__camera:camera,__THREE:THREE,__LK:LK});   // handles for the performance test scripts
+/* the lightest tier (phones, software rendering, ?q=low) gets a smaller light rig: every light is evaluated for every pixel of
+   every lit surface, so ~20 lights is what slow GPUs choke on. Two candles, the middle fairy string and no book glows remain,
+   the kept ones a little brighter; the window's area light becomes a plain point light. Done once, before shaders compile. */
+if(tier===0){const wp=new THREE.Vector3();
+  for(const c of flames){if(!c.L)continue;c.L.getWorldPosition(wp);const keep=(wp.x<-1.5&&wp.y>1.5)||(wp.x>1.9&&wp.x<2.2&&wp.y<.6);if(keep)c.boost=1.5;else c.L.userData.tierMin=1}
+  GB.items.forEach(it=>{if(it.light)it.light.userData.tierMin=1});
+  const Ls=LK.lights;Ls.fairy[0].userData.tierMin=Ls.fairy[2].userData.tierMin=1;LK.fairyBoost=2.2;
+  Ls.sky.userData.tierMin=1;const sk=new THREE.PointLight(Ls.sky.color,3.2,7,2);sk.position.set(.2,1.85,-2.3);Ls.sky.parent.add(sk);
+  Ls.spire.castShadow=false}
 scene.traverse(o=>{if(o.isLight&&o.userData.tierMin>tier)o.visible=false});
 const FX=setupFX({THREE,scene,camera,LK,WX0,WX1,WY0,WY1,WCX,BZ,small,reduce,renderer,canvas});S.fx=FX;
+// bake everything that never moves into a few big meshes: ~1,000 draw calls a frame become a few hundred (?merge=0 turns it off)
+if(!/[?&]merge=0\b/.test(location.search)){try{S.batch=mergeStatic(THREE,scene)}catch(e){window.__diag.add('merge: '+(e&&e.message||e))}}
+else window.__mergeDry=()=>mergeStatic(THREE,scene,{dry:true});
 const GL=new GLTFLoader();let glbPending=0,glbTotal=0;
-function glb(url,fn){glbPending++;glbTotal++;import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});fn(r);glbPending--},()=>glbPending--)}).catch(()=>glbPending--)}
-glb('assets/models/vase-flowers.glb',r=>{['Flowers1','GlassAlpha'].forEach(n=>{const o=r.getObjectByName(n);if(o)o.visible=false});r.scale.setScalar(1.3);r.position.set(WCX+.72,WY0+.01,BZ+.12);r.rotation.y=-.4;
+/* the three small props (vase, teacup, skull) arrive after the room opens: the room doesn't wait for them. Each one's shaders
+   compile in the background (compileAsync) before it is added, so it pops in without a stall. */
+let roomOpen=false;const glbQ=[];
+function glb(url,fn){glbPending++;glbTotal++;const go=()=>import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});
+  const add=()=>{fn(r);glbPending--};const tmp=new THREE.Scene();tmp.add(r);
+  (renderer.compileAsync?renderer.compileAsync(r,camera,scene):Promise.resolve()).catch(()=>{}).then(()=>{tmp.remove(r);add()})},()=>glbPending--)}).catch(()=>glbPending--);
+  if(roomOpen)go();else glbQ.push(go)}
+S.loadModels=()=>{roomOpen=true;glbQ.splice(0).forEach(f=>f())};
+/* the vase's real refractive glass (transmission) makes three.js draw the whole room a second time every frame, just for the
+   vase. Only the high tier keeps it; the others get a plain see-through glass (and lose it the moment the room downgrades). */
+const glassMeshes=[];S.liteGlass=()=>glassMeshes.forEach(o=>{o.material=o.userData.lite});
+const liteGlass=m=>new THREE.MeshPhysicalMaterial({color:m.color,roughness:Math.min(m.roughness,.15),metalness:0,transparent:true,opacity:.26,depthWrite:false,envMapIntensity:1.4,clearcoat:.6,clearcoatRoughness:.1});
+glb('assets/models/vase-flowers.glb',r=>{r.traverse(o=>{if(o.isMesh&&o.material.transmission>0){o.userData.lite=liteGlass(o.material);o.castShadow=false;glassMeshes.push(o);if(LK.quality<2)o.material=o.userData.lite}});['Flowers1','GlassAlpha'].forEach(n=>{const o=r.getObjectByName(n);if(o)o.visible=false});r.scale.setScalar(1.3);r.position.set(WCX+.72,WY0+.01,BZ+.12);r.rotation.y=-.4;
   const b=new THREE.Box3().setFromObject(r);const c=b.getCenter(new THREE.Vector3());r.position.x+=WCX+.72-c.x;scene.add(r)});
 glb('assets/models/teacup.glb',r=>{r.position.set(-2.55+.86,.79,-2.08+.17);r.rotation.y=.8;scene.add(r)});
 glb('assets/models/skull.glb',r=>{r.traverse(o=>{if(o.isMesh){const old=o.material;o.material=new THREE.MeshStandardMaterial({map:old.map||null,color:'#e8dcc4',roughness:.6,normalMap:old.normalMap||null});o.castShadow=o.receiveShadow=true}});r.scale.setScalar(.55);
@@ -1644,7 +1686,7 @@ function updateCandles(t,dt){
     const em=c.sm>=0?Math.max(0,1-c.sm/1.4):0;
     c.core.material.emissive.copy(EMBER).lerp(CORE,k);c.core.material.emissiveIntensity=8*k+1.6*em*(1-k);c.core.visible=k>.001||em>0;
     c.wax.emissiveIntensity=.08*k;
-    if(c.L)c.L.intensity=LK.candle*(1.2+n*.35)*k*k;
+    if(c.L)c.L.intensity=LK.candle*(c.boost||1)*(1.2+n*.35)*k*k;
     if(c.sm>=0){c.sm+=dt;const T=c.sm;
       c.smoke.forEach((s,i)=>{const u=(T-i*.35)/2.6;if(u<=0||u>=1){s.visible=false;return}s.visible=true;
         s.position.set(Math.sin(T*2.2+i*1.7+c.ph)*.012*u*3,c.h+.03+u*.32,Math.cos(T*1.6+i)*.006*u*3);
@@ -1727,7 +1769,7 @@ const AQ={last:0,sum:0,n:0,cool:0,ceil:Infinity,ceilT:0};S.quality=()=>({dpr:+dp
 function adapt(now,vis){const ms=now-AQ.last;AQ.last=now;
   if(!vis||ms>250||now<4000||now<AQ.cool){AQ.sum=AQ.n=0;return}
   AQ.sum+=ms;if(++AQ.n<90)return;const avg=AQ.sum/AQ.n;AQ.sum=AQ.n=0;let next=dprNow;
-  if(avg>21&&dprNow<=DPR_MIN+1e-3&&LK.quality>0&&!QFORCED){LK.setQuality(LK.quality-1);resize();AQ.cool=now+2000;return}   // already at the floor: shed post effects instead
+  if(avg>21&&dprNow<=DPR_MIN+1e-3&&LK.quality>0&&!QFORCED){LK.setQuality(LK.quality-1);if(LK.quality<2)S.liteGlass();resize();AQ.cool=now+2000;return}   // already at the floor: shed post effects instead
   if(avg>21&&dprNow>DPR_MIN+1e-3){AQ.ceil=dprNow;AQ.ceilT=now+60000;next=Math.max(DPR_MIN,dprNow*.85)}
   else if(avg<17.6&&dprNow<DPR_MAX-1e-3){const up=Math.min(DPR_MAX,dprNow/.85);if(up<AQ.ceil-1e-3||now>AQ.ceilT)next=up}
   if(next!==dprNow){dprNow=next;renderer.setPixelRatio(dprNow);resize();AQ.cool=now+2000}}
@@ -1774,7 +1816,7 @@ function frameStep(){
     beam.material.opacity=.1+Math.sin(t*.8)*.03;
     neon.material.opacity=Math.random()<.008?.2:1;neonL.intensity=neon.material.opacity*6;
     steam.forEach((s,i)=>{const p=((t*.35+i/4)%1);s.position.set(Math.sin(t+i)*.015,.12+p*.18,0);s.material.opacity=Math.sin(p*Math.PI)*.5;s.scale.setScalar(.05+p*.1)});
-    if(frame%6===0){const b=bulbs[(Math.random()*bulbs.length)|0];b.scale.setScalar(Math.random()<.5?.7:1)}
+    if(frame%6===0)bulbs.flick()
   }
   if(frame%30===1){const d=new Date();const m=d.getMinutes()+d.getSeconds()/60,h=(d.getHours()%12)+m/60;clock.userData.m.rotation.z=-m/60*Math.PI*2;clock.userData.h.rotation.z=-h/12*Math.PI*2}
   PC.update(t,dt);
@@ -1783,7 +1825,7 @@ function frameStep(){
   }
 // textures and models arrive in the background: wait for them (the bar follows the real count) so the room opens complete, but don't hold the page hostage
 step(64,'Unpacking textures',8000);
-{const t0=performance.now();while(texPending+glbPending>0&&performance.now()-t0<20000){const tot=texTotal+glbTotal;S.loadFrac(tot?1-(texPending+glbPending)/tot:1);await new Promise(r=>setTimeout(r,100))}}
+{const t0=performance.now();while(texPending>0&&performance.now()-t0<20000){S.loadFrac(texTotal?1-texPending/texTotal:1);await new Promise(r=>setTimeout(r,100))}}
 step(80,'Opening the curtains',7000);await yieldPaint();
 drawScreen(0);
 if(matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe to enter';
@@ -1791,6 +1833,8 @@ if(matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe to enter
 try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,8000))])}catch(e){}
 window.__ready=true;step(97,'',1500);
 loop();
+// once the room is on screen: bring in the props, then the full-resolution textures (desktop)
+(async()=>{while(!S.loaded)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,250));S.loadModels();if(!S.roomFailed)S.upgradeTextures()})();
 </script>
 </body>
 </html>

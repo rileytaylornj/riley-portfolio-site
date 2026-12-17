@@ -408,7 +408,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false,
     lamp.intensity = lampBase * lightK;
     lampBounce.intensity = L.lampBounce.intensity * lightK;
     // lights off = the lamp, fairy string and candle bounce go fully dark; moon, sky, city and the green spire stay
-    fairy.forEach((f, i) => f.intensity = L.fairy.intensity * lightK * (1 + Math.sin(t * 1.3 + i * 2) * .04));
+    fairy.forEach((f, i) => f.intensity = L.fairy.intensity * look.fairyBoost * lightK * (1 + Math.sin(t * 1.3 + i * 2) * .04));
     if (bulbMat) bulbMat.emissiveIntensity = 6 * lightK;
     fill.intensity = L.fill.intensity * (.5 + .5 * lightK);
     shelfFill.intensity = L.shelfFill.intensity * lightK;
@@ -496,6 +496,6 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false,
   const composer = {render, setSize: resize};
   const look = {composer, render, update, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
     lights: {moon, sky, spire, lamp, lampBounce, fairy, fill, shelfFill, floorBounce, hemi}, ao, bloom,
-    get candle() {return L.candle}, get lightK() {return lightK}};
+    get candle() {return L.candle}, get lightK() {return lightK}, fairyBoost: 1};
   return look;
 }
