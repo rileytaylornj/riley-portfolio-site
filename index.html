@@ -12,7 +12,14 @@ addEventListener('error',function(e){var t=e.target;
   D.add((e.message||'error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''))},true);
 addEventListener('unhandledrejection',function(e){var r=e.reason;D.add('async: '+(r&&(r.message||r)||'unknown'))})})();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* touch-first phones and tablets get the snap tour: the room is one screen tall and each swipe (or tap on the scene bar)
+   flies the camera to the next scene on a timed glide, instead of scrubbing the camera along a long scroll. ?snap=0|1 forces it. */
+(function(){var q=(location.search.match(/[?&]snap=(\d)/)||[])[1];
+  var touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
+  if(q==='1'||(q!=='0'&&touch))document.documentElement.classList.add('snap')})();
+</script>
 <title>Riley Taylor / 01 — Software &amp; data engineering</title>
 <meta name="claude:search" content="An interactive 3D portfolio homepage: a lived-in studio apartment at night overlooking an occult art deco city. Scrolling flies the camera through the room, from the window to the desk to the bookshelf, with bold condensed headlines overlaid on the scene. Books on the shelf open projects, the desk computer runs a terminal. Dark plum, bone, amber, neon red and spectral green, rendered live in WebGL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -351,6 +358,63 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   .shead .more{display:none}
   .dlg{grid-template-columns:1fr;padding:20px}.cover{max-width:200px;margin:0 auto}.toy{max-width:340px;margin:22px auto 0}
 }
+
+/* ---------- snap tour: touch phones and tablets (html.snap, set in <head>). Desktop never gets these rules. ---------- */
+.scenes,.nextup{display:none}
+html.snap #tour{height:100vh;height:100svh}
+html.snap #stage{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.snap .cue,html.snap .prog,html.snap .rail,html.snap .hud{display:none}
+html.snap .scenes{display:flex;position:absolute;z-index:6;left:var(--pad);right:var(--pad);top:calc(64px + env(safe-area-inset-top));gap:6px;opacity:0;transition:opacity .8s .4s}
+html.snap.loaded .scenes,html.snap .loaded .scenes{opacity:1}
+.scenes button{flex:1;height:34px;padding:0;margin:0;background:none;border:0;display:flex;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scenes button i{display:block;width:100%;height:3px;border-radius:2px;background:#eadfc838;position:relative;overflow:hidden}
+.scenes button i::after{content:"";position:absolute;inset:0;background:#eadfc8;transform:scaleX(0);transform-origin:0 50%;transition:transform .55s var(--ease),background .3s}
+.scenes button.past i::after{transform:none;background:#eadfc8a6}
+.scenes button[aria-current=true] i::after{transform:none;background:var(--red);box-shadow:0 0 10px var(--red)}
+html.snap .chnum{display:block;top:calc(98px + env(safe-area-inset-top));font-size:10.5px}
+html.snap .nextup{display:flex;position:absolute;z-index:6;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);align-items:center;gap:8px;min-height:44px;padding:0 16px;background:none;border:0;cursor:pointer;white-space:nowrap;
+  font:600 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#eadfc8b3;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .5s}
+html.snap .loaded .nextup{opacity:1}
+.nextup i{font-style:normal;color:var(--red)}.nextup b{color:var(--ink);font-weight:600}
+.nextup .ar{font-size:14px;color:var(--red);animation:bob 1.6s var(--ease) infinite}
+@keyframes bob{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}
+html.snap .panel.ch,html.snap .panel.hero{bottom:calc(56px + env(safe-area-inset-bottom))}
+html.snap .scrim.l,html.snap .scrim.r,html.snap #stage[data-side=r] .scrim.l{opacity:1;background:linear-gradient(0deg,#0b0710f5 0%,#0b0710d0 30%,#0b071066 52%,#0b071000 70%)}
+html.snap .scrim.r{opacity:0!important}
+html.snap .scrim.t{background:linear-gradient(#0b0710d0,#0b071000 22%)}
+@media(max-width:900px){
+  html.snap .panel hr{display:none}
+  html.snap .ctas{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+  html.snap .ctas .btn{min-height:50px;padding:0 10px;line-height:1.3;text-align:center;gap:8px}
+  html.snap .panel .ctas{margin-top:16px}
+  html.snap .num b{font-size:36px}
+  html.snap .chnum{display:none}
+  html.snap .tags{gap:5px}
+  html.snap .tags li{font-size:10px;padding:6px 8px}
+  html.snap .rows{border-top-color:#eadfc833}
+  html.snap .rows button{min-height:52px}
+}
+@media(max-width:600px){
+  html.snap .ch .dh{font-size:clamp(40px,12.4vw,58px)}
+  html.snap .sub{font-size:15px;line-height:1.5}
+}
+@media(max-height:640px){html.snap .panel .sub{display:none}}
+/* dialogs become bottom sheets: full width, rounded top, slide up, drag the top edge down to close */
+html.snap dialog{width:100%;max-width:100%;margin:auto 0 0;max-height:92svh;border-width:1px 0 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);overscroll-behavior:contain}
+html.snap dialog[open]{animation:sheet .5s var(--ease)}
+@keyframes sheet{from{transform:translateY(100%)}}
+html.snap dialog::before{content:"";position:sticky;top:0;display:block;height:22px;margin-bottom:-22px;z-index:3;background:radial-gradient(closest-side,#eadfc866 99%,#0000) 50% 9px/42px 4px no-repeat;pointer-events:none}
+html.snap dialog.drag{transition:none}
+html.snap dialog.back{transition:transform .35s var(--ease)}
+html.snap #bookDlg .x{position:sticky;top:10px;display:flex;align-items:center;justify-content:center;margin:10px 10px -54px auto;background:#150e1ce6}
+html.snap .dlg{padding:26px 18px 10px;gap:18px}
+html.snap .dlg h3{font-size:clamp(38px,11vw,54px)}
+html.snap .pager{position:sticky;bottom:0;padding:22px 18px 14px;background:linear-gradient(#150e1c00,#150e1c 32%);z-index:2}
+html.snap .pager .btn{flex:1}
+html.snap #cv,html.snap #term{width:100%}
+html.snap .cvw{max-height:calc(92svh - 46px)}
+html.snap #cv .bar,html.snap #term .bar{padding-top:16px}
+html.snap #out{height:min(46svh,420px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 <!-- three.js r170 (MIT) is served from vendor/three with relative imports: no CDN and no import map, so older phone browsers load it too -->
@@ -389,6 +453,15 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   </div>
 
   <p class="chnum" aria-hidden="true"><b id="chN">00</b> / 04 &nbsp;— <span id="chL">The room</span></p>
+  <!-- touch devices: story-style scene bar (tap a segment to jump) and a "next scene" button at the bottom -->
+  <nav class="scenes" aria-label="Scenes">
+    <button type="button" data-go="home" aria-label="The room"><i></i></button>
+    <button type="button" data-go="window" aria-label="01 The window"><i></i></button>
+    <button type="button" data-go="desk" aria-label="02 The desk"><i></i></button>
+    <button type="button" data-go="shelf" aria-label="03 The library"><i></i></button>
+    <button type="button" data-go="outro" aria-label="04 Resume and contact"><i></i></button>
+  </nav>
+  <button type="button" class="nextup" id="nextUp"><span class="ar" aria-hidden="true">↑</span><span>Swipe</span><i>/</i><b id="nextL">01 The window</b></button>
 
   <!-- HERO -->
   <div class="panel hero" data-ch="home">
@@ -742,6 +815,14 @@ S.openBook=function(i){cur=(i+books.length)%books.length;const b=books[cur];
 $('#prev').onclick=()=>S.openBook(cur-1);$('#next').onclick=()=>S.openBook(cur+1);
 dlg.addEventListener('close',()=>{window.Fidget&&Fidget.stop();S.onClose&&S.onClose()});
 term.addEventListener('close',()=>S.onClose&&S.onClose());
+/* touch devices: dialogs are bottom sheets (CSS under html.snap); drag the top edge down to close one */
+if(document.documentElement.classList.contains('snap'))document.querySelectorAll('dialog').forEach(d=>{let g=null;
+  d.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1||t.clientY-d.getBoundingClientRect().top>56)return;g={y:t.clientY,dy:0};d.classList.add('drag')},{passive:true});
+  d.addEventListener('touchmove',e=>{if(!g)return;g.dy=Math.max(0,e.touches[0].clientY-g.y);d.style.transform=`translateY(${g.dy}px)`;if(e.cancelable)e.preventDefault()},{passive:false});
+  const end=()=>{if(!g)return;const dy=g.dy;g=null;d.classList.remove('drag');d.classList.add('back');
+    if(dy>90){d.style.transform='translateY(100%)';setTimeout(()=>{d.close();d.style.transform='';d.classList.remove('back')},330)}
+    else{d.style.transform='';setTimeout(()=>d.classList.remove('back'),360)}};
+  d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)});
 document.addEventListener('keydown',e=>{if(dlg.open&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))S.openBook(cur+(e.key==='ArrowRight'?1:-1))});
 const out=$('#out');
 const say=h=>{out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight};
@@ -785,14 +866,64 @@ S.tourP=0;S.chapter='home';S.held='home';S.stageVis=true;S.loaded=false;
 const chY=k=>{const c=CH.find(c=>c.k===k)||CH[0];return Math.round(tTop+c.at*tLen)};
 let pend=null;
 /* scroll to a chapter; cb runs once the camera has arrived */
-S.toChapter=(k,cb)=>{measure();const y=chY(k);
+S.toChapter=(k,cb)=>{measure();if(SNAP){S.snapTo(Math.max(0,CH.findIndex(c=>c.k===k)),cb);return}const y=chY(k);
   if(Math.abs(scrollY-y)<4){if(cb)setTimeout(cb,reduceM?0:120);return}
   scrollTo({top:y,behavior:reduceM?'auto':'smooth'});pend={y,cb,t:performance.now()}};
 S.go=(k,cb)=>S.toChapter(CH.some(c=>c.k===k)?k:'home',cb);   // legacy name used by other modules
+
+/* ---------- snap tour (touch devices, html.snap): one swipe = one scene ----------
+   The tour is one screen tall. Instead of scrubbing the camera along a long scroll, the tour progress (S.tourP) glides on a
+   timer from one scene to the next, so it feels the same at 20 fps as at 60. It starts at the edge of the current scene's
+   rest range that faces the way we're going and ends at the near edge of the next one, so no time is spent standing still. */
+const SNAP=S.snap=document.documentElement.classList.contains('snap');
+const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+let sI=0,sA=0,sB=0,sT0=0,sDur=0;
+const snapP=now=>{const k=sDur?Math.min(1,(now-sT0)/sDur):1;return sA+(sB-sA)*easeIO(k)};
+const snapBusy=now=>sDur>0&&now-sT0<sDur;
+const docked=()=>scrollY<=tTop+8&&scrollY>=tTop-8;
+const sceneBtns=[...document.querySelectorAll('.scenes [data-go]')];
+function markScene(i){sceneBtns.forEach((b,j)=>{b.classList.toggle('past',j<i);b.setAttribute('aria-current',j===i)});
+  const n=CH[i+1];$('#nextL').textContent=n?n.n+' '+n.l.replace(/^The /,''):'Selected work';
+  $('#nextUp').querySelector('.ar').textContent=n?'↑':'↓'}
+S.snapTo=(i,cb)=>{i=Math.max(0,Math.min(CH.length-1,i));const now=performance.now();
+  if(!docked())scrollTo({top:tTop,behavior:reduceM?'auto':'smooth'});
+  if(i!==sI){const fwd=i>sI,A=S.chRange(CH[sI]),B=S.chRange(CH[i]);
+    let p0=snapP(now);if(!snapBusy(now))p0=fwd?A[1]:A[0];   // at rest: leave from the edge that faces the way we're going
+    sA=p0;sB=fwd?B[0]:B[1];sT0=now;sDur=reduceM?0:Math.max(480,Math.min(1250,760*Math.sqrt(Math.abs(sB-sA)/.15)));sI=i;markScene(i)}
+  pend={snap:true,cb,t:now}};
+// leave the room downwards (to the page sections) or dock it again
+const leaveRoom=()=>scrollTo({top:tour.offsetTop+tour.offsetHeight,behavior:reduceM?'auto':'smooth'});
+S.snapStep=dir=>{const now=performance.now();
+  if(!docked()){if(dir<0)S.snapTo(sI);else leaveRoom();return}
+  if(dir>0&&sI===CH.length-1){leaveRoom();return}
+  S.snapTo(sI+dir)};
+if(SNAP){markScene(0);
+  $('#nextUp').addEventListener('click',()=>S.snapStep(1));
+  // swipes on the stage: up or left = next scene, down or right = previous. One step per gesture, decided as soon as the finger
+  // has travelled ~30 px, so the camera starts moving while the finger is still down.
+  let g=null;
+  stage.addEventListener('touchstart',e=>{g=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,done:false}:null},{passive:true});
+  stage.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();if(!g||g.done||e.touches.length!==1)return;
+    const dx=e.touches[0].clientX-g.x,dy=e.touches[0].clientY-g.y,ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<30)return;
+    g.done=true;S.hideTip&&S.hideTip();S.snapStep(ay>=ax*.8?(dy<0?1:-1):(dx<0?1:-1))},{passive:false});
+  stage.addEventListener('touchend',()=>{g=null},{passive:true});stage.addEventListener('touchcancel',()=>{g=null},{passive:true});
+  // trackpads and mice on touch tablets: one step per flick (inertia is ignored until the glide ends)
+  let wAcc=0,wLast=0,wLock=0;
+  stage.addEventListener('wheel',e=>{const now=performance.now();if(!docked()||(e.deltaY>0&&sI===CH.length-1&&!snapBusy(now)))return;
+    e.preventDefault();if(now-wLast>220)wAcc=0;wLast=now;if(snapBusy(now)||now<wLock)return;
+    wAcc+=e.deltaY;if(Math.abs(wAcc)>40){const d=wAcc>0?1:-1;wAcc=0;wLock=now+sDur+260;if(!(d<0&&sI===0))S.snapStep(d)}},{passive:false});
+  addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySelector('dialog[open]')||!docked()||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+    const d={ArrowDown:1,PageDown:1,ArrowRight:1,' ':1,ArrowUp:-1,PageUp:-1,ArrowLeft:-1}[e.key];if(!d||(d<0&&sI===0))return;e.preventDefault();S.snapStep(d)});
+  // a page scroll that comes to rest with most of the room showing docks it (no half-visible room)
+  let fingers=0,settle=0;
+  addEventListener('touchstart',e=>{fingers=e.touches.length},{passive:true});addEventListener('touchend',e=>{fingers=e.touches.length;onScroll()},{passive:true});
+  function onScroll(){clearTimeout(settle);settle=setTimeout(()=>{if(fingers||document.querySelector('dialog[open]'))return;const y=scrollY;if(y>tTop+8&&y<tTop+vh*.4)scrollTo({top:tTop,behavior:reduceM?'auto':'smooth'})},180)}
+  addEventListener('scroll',onScroll,{passive:true});
+}
 const scrollToId=id=>{const el=$('#'+id);if(el)el.scrollIntoView({behavior:reduceM?'auto':'smooth'})};
 
 const panels=[...document.querySelectorAll('.panel[data-ch]')].map(el=>({el,c:CH.find(c=>c.k===el.dataset.ch),on:false}));
-const rail=[...document.querySelectorAll('.rail [data-go], #menu .lk [data-go]')];
+const rail=[...document.querySelectorAll('.rail [data-go], #menu .lk [data-go]')];   // (snap mode marks .scenes itself, see markScene)
 const chN=$('#chN'),chL=$('#chL'),hudT=$('#hudTime'),hudX=$('#hudXYZ');
 
 /* text scramble for mono kickers */
@@ -827,13 +958,13 @@ menuBtn.addEventListener('click',()=>{const o=top.classList.toggle('open');menuB
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
   if(top.classList.contains('open')){closeMenu();menuBtn.textContent='Menu';return}
-  pend=null;S.hideTip();scrollTo({top:0,behavior:reduceM?'auto':'smooth'})});
+  pend=null;S.hideTip();if(SNAP)S.snapTo(0);scrollTo({top:0,behavior:reduceM?'auto':'smooth'})});
 
 /* one frame of page logic: called from the 3D render loop (or our own fallback loop) */
 let lastCh='',lastSide='',lastTop=null,lastSolid=null,fN=0;
 S.pageFrame=(now=performance.now())=>{fN++;
   if(fN%60===1)measure();
-  const y=scrollY,p=Math.min(1,Math.max(0,(y-tTop)/tLen));S.tourP=p;
+  const y=scrollY,p=SNAP?snapP(now):Math.min(1,Math.max(0,(y-tTop)/tLen));S.tourP=p;
   S.stageVis=y<tTop+tLen+vh;
   let held=null,best=CH[0],bd=9;
   for(const c of CH){const [lo,hi]=S.chRange(c);if(p>=lo-1e-4&&p<=hi+1e-4)held=c.k;const d=Math.abs(p-c.at);if(d<bd){bd=d;best=c}}
@@ -849,7 +980,7 @@ S.pageFrame=(now=performance.now())=>{fN++;
   prog.style.transform=`scaleX(${p.toFixed(4)})`;
   if(fN%30===1){const d=new Date();hudT.textContent=pad2(d.getHours())+':'+pad2(d.getMinutes())}
   if(fN%5===0&&S.camPos){const c=S.camPos;hudX.textContent=`cam x ${c.x.toFixed(2)} · y ${c.y.toFixed(2)} · z ${c.z.toFixed(2)}`}
-  if(pend&&(Math.abs(y-pend.y)<3||now-pend.t>2600)){const cb=pend.cb;pend=null;if(cb)setTimeout(cb,reduceM?0:380)}
+  if(pend&&(pend.snap?!snapBusy(now)&&docked():Math.abs(y-pend.y)<3)||pend&&now-pend.t>2600){const cb=pend.cb;pend=null;if(cb)setTimeout(cb,reduceM?0:380)}
   if(curOn){const k=reduceM?1:.22;cx+=(tx-cx)*k;cy+=(ty-cy)*k;curEl.style.transform=`translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`}
   if(scr.length)scrStep(now)};
 /* fallback loop until (or unless) the 3D loop takes over */
@@ -1529,7 +1660,7 @@ function pick(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.lef
 stage.addEventListener('pointermove',e=>{
   const r=canvas.getBoundingClientRect();
   if(e.pointerType==='mouse')lookT.set((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5);
-  else if(drag){lookT.x=Math.max(-.9,Math.min(.9,drag.lx-(e.clientX-drag.x)/r.width*2.2));lookT.y=Math.max(-.5,Math.min(.5,drag.ly-(e.clientY-drag.y)/r.height*1.2))}
+  else if(drag&&!S.snap){lookT.x=Math.max(-.9,Math.min(.9,drag.lx-(e.clientX-drag.x)/r.width*2.2));lookT.y=Math.max(-.5,Math.min(.5,drag.ly-(e.clientY-drag.y)/r.height*1.2))}
   if(e.pointerType!=='mouse')return;
   const o=e.target===canvas?pick(e):null;
   if(o!==hover){hover=o;stage.classList.toggle('hov',!!o)}
@@ -1618,7 +1749,7 @@ function frameStep(){
   // camera target from scroll: scrubbed spline, or (reduced motion) a cut to the nearest chapter
   if(reduce)tgt.fov=stopAt(S.chapter,tgt.p,tgt.t);
   else tgt.fov=pathAt(S.tourP,tgt.p,tgt.t);
-  const k=reduce?1:1-Math.pow(.004,dt);
+  const k=reduce?1:1-Math.pow(S.snap?.0008:.004,dt);   // snap tour: the glide is already eased, so follow it closely
   cam.p.lerp(tgt.p,k);cam.t.lerp(tgt.t,k);cam.fov+=(tgt.fov-cam.fov)*k;
   const v=S.held&&S.held!=='outro'?S.held:'home';
   if(v!==view){view=v;LK.setView(view,views[view]?curT.points[PATH.indexOf(views[view])]:tgt.t)}
