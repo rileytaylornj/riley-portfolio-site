@@ -32,3 +32,8 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 - three.js r170 is served from `vendor/three` (MIT, see its LICENSE) with plain relative imports: no CDN and no import map, which older iPhone browsers lack.
 - The loading bar creeps forward inside each stage and follows the real texture and model count, so it never sits still.
 - Phones also get simpler (PCF) shadows, the lightest effects tier and half-size painted canvases; scratch canvases are freed because iOS caps total canvas memory.
+
+## Speed (2026-12-17)
+- `batch.js` merges every mesh that never moves into a few big meshes per material, and the skyline is built as one mesh: ~1,800 draw calls a frame became ~600. Anything you add that moves, hides or changes colour later must sit under an interactive object (`hot`) or be marked `userData.live = true` (on the mesh or its material), or it gets baked in place. `?merge=0` turns merging off to compare.
+- The room opens on the small texture set; on desktop the full set streams in right after and replaces it, so the finished room looks the same. The vase, teacup and skull load after the room opens.
+- The vase's refractive glass (which re-drew the whole room every frame) is only used on the high tier. The low tier (phones, slow GPUs, `?q=low`) also uses fewer lights. If frames stay slow the room steps down tiers by itself (`?fps` shows the numbers).
