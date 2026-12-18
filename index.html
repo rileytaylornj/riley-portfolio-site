@@ -21,6 +21,18 @@ addEventListener('unhandledrejection',function(e){var r=e.reason;D.add('async: '
   if(q==='1'||(q!=='0'&&touch))document.documentElement.classList.add('snap')})();
 </script>
 <title>Riley Taylor / 01 — Software &amp; data engineering</title>
+<meta name="description" content="Riley Taylor builds data pipelines, machine learning models and full-stack software. Explore the projects in an interactive 3D studio.">
+<meta name="theme-color" content="#120c18">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Riley Taylor / 01 — Software &amp; data engineering">
+<meta property="og:description" content="Data pipelines, machine learning and full-stack software, shelved as books in an interactive 3D studio.">
+<meta property="og:url" content="https://riley-portfolio-site.vercel.app/">
+<meta property="og:image" content="https://riley-portfolio-site.vercel.app/assets/og.jpg">
+<link rel="canonical" href="https://riley-portfolio-site.vercel.app/">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<noscript><style>#load{display:none}</style></noscript>
 <meta name="claude:search" content="An interactive 3D portfolio homepage: a lived-in studio apartment at night overlooking an occult art deco city. Scrolling flies the camera through the room, from the window to the desk to the bookshelf, with bold condensed headlines overlaid on the scene. Books on the shelf open projects, the desk computer runs a terminal. Dark plum, bone, amber, neon red and spectral green, rendered live in WebGL.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -258,7 +270,7 @@ button{font:inherit;color:inherit}
 .links a[aria-disabled=true]{color:var(--dim);cursor:not-allowed}
 .links a small{font-size:10px;color:var(--red)}
 .links a:not([aria-disabled=true]):hover{color:var(--amber)}
-.ph{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#a99bb599;margin-top:20px}
+.ph{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:20px}
 footer{background:var(--night);padding:28px var(--pad);display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between;align-items:center;border-top:1px solid #eadfc814}
 footer p{margin:0;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 
@@ -274,7 +286,7 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
 .meta{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;padding:0;list-style:none}
 .chips li{border:1px solid #eadfc844;padding:6px 10px;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.dlg h5{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin:20px 0 6px}
+.dlg h4{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin:20px 0 6px}
 .dlg p{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .row.stack{flex-direction:column;align-items:flex-start}
@@ -425,7 +437,7 @@ html.snap #out{height:min(46svh,420px)}
 <div id="cur" aria-hidden="true"></div>
 
 <header id="top">
-  <a class="logo" href="#tour" data-go="home" aria-label="Riley, back to the top">Riley<i>/</i>01</a>
+  <a class="logo" href="#tour" data-go="home" aria-label="Riley/01, back to the top">Riley<i>/</i>01</a>
   <button class="btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
   <nav id="menu" aria-label="Main">
     <div class="lk">
@@ -535,7 +547,7 @@ html.snap #out{height:min(46svh,420px)}
 </section>
 <div id="tip" role="status" aria-live="polite"></div>
 
-<div class="catbar" aria-label="Full-stack apps, data pipelines, machine learning, APIs and automation, analytics">
+<div class="catbar"><p class="sr">Full-stack apps, data pipelines, machine learning, APIs and automation, analytics</p>
   <div class="trk" aria-hidden="true">
     <p>Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>APIs &amp; automation<i>/</i>Analytics<s></s></p>
     <p>Full-stack apps<i>/</i>Data pipelines<i>/</i>Machine learning<i>/</i>APIs &amp; automation<i>/</i>Analytics<s></s></p>
@@ -612,8 +624,8 @@ html.snap #out{height:min(46svh,420px)}
       <h3 id="bTitle"></h3>
       <p id="bTag" style="font-size:18px"></p>
       <ul class="chips" id="bStack"></ul>
-      <h5>What it is</h5><p id="bWhat"></p>
-      <h5>What was hard</h5><p id="bHard"></p>
+      <h4>What it is</h4><p id="bWhat"></p>
+      <h4>What was hard</h4><p id="bHard"></p>
       <div class="row stack" id="bLinks"></div>
     </div>
   </div>
@@ -825,7 +837,7 @@ if(document.documentElement.classList.contains('snap'))document.querySelectorAll
     if(dy>90){d.style.transform='translateY(100%)';setTimeout(()=>{d.close();d.style.transform='';d.classList.remove('back')},330)}
     else{d.style.transform='';setTimeout(()=>d.classList.remove('back'),360)}};
   d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)});
-document.addEventListener('keydown',e=>{if(dlg.open&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))S.openBook(cur+(e.key==='ArrowRight'?1:-1))});
+document.addEventListener('keydown',e=>{if(dlg.open&&!e.defaultPrevented&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))S.openBook(cur+(e.key==='ArrowRight'?1:-1))});
 const out=$('#out');
 const say=h=>{out.insertAdjacentHTML('beforeend',h+'\n');out.scrollTop=out.scrollHeight};
 S.openTerm=()=>{if(!term.open){term.showModal();if(!out.textContent)say('<span class="g">studio shell v0.2</span>  type <span class="c">help</span> to begin');setTimeout(()=>$('#cmd').focus(),30)}};
@@ -999,9 +1011,9 @@ S.noRoom=why=>{if(S.roomFailed)return;S.roomFailed=why||'unknown';const D=window
   S.loadStage=(a,b,m,tauMs)=>{lo=Math.max(lo,a);hi=Math.max(b,lo);tau=tauMs||4000;t0=performance.now();f=0;S.lastProgress=Date.now();if(m){msg.textContent=m;window.__diag.stage=m}shown=Math.max(shown,lo);tick()};
   S.loadFrac=x=>{if(x>f+.001){f=Math.min(1,x);S.lastProgress=Date.now()}};
   function tick(){if(S.loaded&&shown>=100)return;const creep=.92*(1-Math.exp(-(performance.now()-t0)/tau));
-    const tgt=S.loaded?100:lo+(hi-lo)*Math.max(creep,f*.98);shown+=Math.max(0,tgt-shown)*.22;
+    const tgt=S.loaded?100:lo+(hi-lo)*Math.max(creep,f*.98);shown+=Math.max(0,tgt-shown)*.22;if(tgt-shown<.05)shown=tgt;
     bar.style.width=shown.toFixed(2)+'%';pct.textContent=String(Math.min(100,Math.floor(shown+.02))).padStart(3,'0')}
-  setInterval(tick,60);
+  const tk=setInterval(()=>{if(S.loaded&&shown>=100){clearInterval(tk);return}tick()},60);
   // give up only when loading has truly stopped (no stage or file finished for 45 s), never just because a slow phone is still busy
   const dog=setInterval(()=>{if(S.loaded){clearInterval(dog);return}if(Date.now()-S.lastProgress>45000)S.noRoom('loading stopped making progress')},1000)}
 /* ?debug: live diagnostics panel */
@@ -1063,7 +1075,7 @@ const TEX_SMALL=TQ==='small'||(TQ!=='full'&&(matchMedia('(pointer:coarse)').matc
 /* quality tier: 2 high, 1 medium, 0 low. Integrated / mobile GPUs start at medium; ?q=high|medium|low forces one.
    Lights are pruned once at start (changing the light count later would recompile every material). */
 const GPU=(()=>{try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return ''}})();
-const QF=(new URLSearchParams(location.search).get('q')||'').toLowerCase(),QFORCED=QF in{high:1,medium:1,low:1};
+const QF=(new URLSearchParams(location.search).get('q')||'').toLowerCase(),QFORCED=['high','medium','low'].includes(QF);
 let tier=QFORCED?{high:2,medium:1,low:0}[QF]:TEX_SMALL?0:(/swiftshader|llvmpipe|software/i.test(GPU)?0:/intel|uhd|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega \d+ graphics|microsoft basic/i.test(GPU)||small||(navigator.hardwareConcurrency||8)<=4?1:2);
 // never render below the screen's native resolution (that reads as blur); on hi-dpi screens weaker tiers stop at 1.5x
 const DPR_MAX=Math.min(devicePixelRatio,[1.5,1.5,2][tier]),DPR_MIN=Math.min(devicePixelRatio,1);let dprNow=DPR_MAX;
@@ -1118,7 +1130,9 @@ function T(n,srgb,rep){let c=TC.get(n);
 S.upgradeTextures=async()=>{if(TEX_SMALL||TFULL)return;
   const jobs=[...TC.values()].filter(c=>c.done).map(c=>({c,p:loadImg('tex/'+c.n+'.jpg').catch(()=>null)}));   // fetch in parallel, swap one by one
   for(const {c,p} of jobs){const img=await p;if(!img)continue;
-    c.base.image=img;c.kids.forEach(k=>{k.image=img;k.needsUpdate=true});
+    // the 512 px upload fixed the size of the GPU storage (immutable), so a bigger image can't be written into it: free each
+    // map's GPU copy and give it a fresh Source, and three.js allocates full-size storage on the next upload
+    const src=new THREE.Source(img);c.base.source=src;c.kids.forEach(k=>{k.dispose();k.source=src;k.needsUpdate=true});
     if(c.kids[0])renderer.initTexture(c.kids[0]);   // upload now (one map per step), not all at once on the next frame
     await new Promise(r=>requestAnimationFrame(()=>r()))}
   S.texFull=true};
@@ -1696,7 +1710,7 @@ S.onPet=()=>CAT.pet();
 
 /* ---------- interaction ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),look=new THREE.Vector2(),lookT=new THREE.Vector2();
-let hover=null,drag=null;
+let hover=null,drag=null,hovEv=null;
 function pick(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
   const hit=ray.intersectObjects(hotRoots,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.hot)o=o.parent;return o}
 stage.addEventListener('pointermove',e=>{
@@ -1704,10 +1718,13 @@ stage.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse')lookT.set((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5);
   else if(drag&&!S.snap){lookT.x=Math.max(-.9,Math.min(.9,drag.lx-(e.clientX-drag.x)/r.width*2.2));lookT.y=Math.max(-.5,Math.min(.5,drag.ly-(e.clientY-drag.y)/r.height*1.2))}
   if(e.pointerType!=='mouse')return;
-  const o=e.target===canvas?pick(e):null;
+  hovEv={clientX:e.clientX,clientY:e.clientY,on:e.target===canvas}});   // the raycast runs once per frame (hoverStep), not on every mouse event
+// hover raycast for the latest mouse position: at most once per frame, however many pointermove events arrived
+function hoverStep(){if(!hovEv)return;const e=hovEv;hovEv=null;
+  const o=e.on?pick(e):null;
   if(o!==hover){hover=o;stage.classList.toggle('hov',!!o)}
-  if(o&&S.tips[o.userData.hot])S.showTip(o.userData.hot,e.clientX,e.clientY);else S.hideTip()});
-stage.addEventListener('pointerleave',()=>{hover=null;S.hideTip();stage.classList.remove('hov');lookT.set(0,0)});
+  if(o&&S.tips[o.userData.hot])S.showTip(o.userData.hot,e.clientX,e.clientY);else S.hideTip()}
+stage.addEventListener('pointerleave',()=>{hovEv=null;hover=null;S.hideTip();stage.classList.remove('hov');lookT.set(0,0)});
 stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:lookT.x,ly:lookT.y}});
 stage.addEventListener('pointerup',e=>{
   const moved=drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;drag=null;if(moved)return;
@@ -1803,6 +1820,7 @@ function frameStep(){
   if(Math.abs(camera.fov-cam.fov)>.01){camera.fov=cam.fov;camera.updateProjectionMatrix()}
   S.camPos=camera.position;
   if(vis){
+  hoverStep();
   updateCandles(t,dt);
   if(!reduce&&performance.now()>nextType)typeStep(performance.now());
   {const k=li*4096+ci*2+(Math.floor(t*2)&1);if(k!==scrKey){scrKey=k;drawScreen(t)}}   // redraw + re-upload the monitor only when the text or cursor changes

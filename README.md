@@ -37,3 +37,11 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 - `batch.js` merges every mesh that never moves into a few big meshes per material, and the skyline is built as one mesh: ~1,800 draw calls a frame became ~600. Anything you add that moves, hides or changes colour later must sit under an interactive object (`hot`) or be marked `userData.live = true` (on the mesh or its material), or it gets baked in place. `?merge=0` turns merging off to compare.
 - The room opens on the small texture set; on desktop the full set streams in right after and replaces it, so the finished room looks the same. The vase, teacup and skull load after the room opens.
 - The vase's refractive glass (which re-drew the whole room every frame) is only used on the high tier. The low tier (phones, slow GPUs, `?q=low`) also uses fewer lights. If frames stay slow the room steps down tiers by itself (`?fps` shows the numbers).
+
+## Security headers and sharing
+
+`vercel.json` sends security headers with every page: a Content-Security-Policy (scripts only from this site; fonts only from
+Google Fonts; no framing), `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, HSTS and a Permissions-Policy that
+turns off camera, microphone and location. If you add a script, image or font from another site, add its host to the CSP
+or the browser will block it. The link preview (`og:image`, `og:url`, canonical) points at https://riley-portfolio-site.vercel.app;
+change those three tags in `index.html` if the site moves to its own domain. `assets/og.jpg` is the preview picture.

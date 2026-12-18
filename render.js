@@ -53,7 +53,9 @@ export const LOOK = {
 
 export function setupLook({THREE, renderer, scene, camera, stage, small = false, phone = false}) {
   const L = LOOK;
-  try {const q = new URLSearchParams(location.search).get('look'); if (q) Object.assign(L, JSON.parse(q));} catch (e) {}   // ?look={"exposure":1.2} for live tuning
+  // ?look={"exposure":1.2} for live tuning. Only known keys with the same type are taken, so a crafted link can't add or reshape anything.
+  try {const q = new URLSearchParams(location.search).get('look'); if (q) {const o = JSON.parse(q);
+    if (o && typeof o === 'object') for (const k of Object.keys(o)) if (Object.prototype.hasOwnProperty.call(L, k) && typeof o[k] === typeof L[k] && (typeof o[k] !== 'object' || (o[k] && !Array.isArray(o[k])))) L[k] = typeof o[k] === 'object' ? {...L[k], ...o[k]} : o[k];}} catch (e) {}
   const V3 = (...a) => new THREE.Vector3(...a);
 
   /* ---------- renderer ---------- */
