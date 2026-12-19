@@ -37,3 +37,10 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 - `batch.js` merges every mesh that never moves into a few big meshes per material, and the skyline is built as one mesh: ~1,800 draw calls a frame became ~600. Anything you add that moves, hides or changes colour later must sit under an interactive object (`hot`) or be marked `userData.live = true` (on the mesh or its material), or it gets baked in place. `?merge=0` turns merging off to compare.
 - The room opens on the small texture set; on desktop the full set streams in right after and replaces it, so the finished room looks the same. The vase, teacup and skull load after the room opens.
 - The vase's refractive glass (which re-drew the whole room every frame) is only used on the high tier. The low tier (phones, slow GPUs, `?q=low`) also uses fewer lights. If frames stay slow the room steps down tiers by itself (`?fps` shows the numbers).
+
+## Faster first view and less lag (2026-12-19)
+- The hero no longer waits for the 3D room. The page opens straight away on a still photo of the room (`assets/poster-wide.jpg`, `assets/poster-tall.jpg` on portrait screens) with a slim progress line at the bottom, and the live room fades in over it once it's ready. If the room can't start, the photo stays.
+- The photos are rendered from the room itself. After changing how the room looks at the top of the page, re-render them: `npm run serve`, then `node scripts/make-posters.cjs` (needs Playwright with Chromium; takes a few minutes without a GPU).
+- Laptops with built-in graphics (Intel, AMD integrated, base Apple M chips) now use the lighter light rig: ~16 lights instead of ~21, keeping the bookshelf candle and the books' glow. Every light is part of every shader, so this makes the room both compile faster and draw faster. Desktop graphics cards keep the full rig.
+- When frames are slow the room now drops effects first (high, medium, low) and only then lowers resolution, checking about once a second instead of every ~5 seconds. Very slow frames (under ~25fps) go straight to low.
+- The rain on the window was measured and costs almost nothing; it was left as is.
