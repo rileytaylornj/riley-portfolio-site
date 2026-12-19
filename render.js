@@ -411,7 +411,7 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false,
     fairy.forEach((f, i) => f.intensity = L.fairy.intensity * look.fairyBoost * lightK * (1 + Math.sin(t * 1.3 + i * 2) * .04));
     if (bulbMat) bulbMat.emissiveIntensity = 6 * lightK;
     fill.intensity = L.fill.intensity * (.5 + .5 * lightK);
-    shelfFill.intensity = L.shelfFill.intensity * lightK;
+    shelfFill.intensity = L.shelfFill.intensity * look.shelfBoost * lightK;   // shelfBoost: the lean light rig has no shelf candles or book glows, so this one lamp warms the shelf instead
     scene.environmentIntensity = L.envIntensity * (.55 + .45 * lightK);   // the env map has warm lamp/fairy/candle panels baked in
     // spire pulse (was spill.intensity)
     spire.intensity = L.spire.intensity * (1 + Math.sin(t * .8) * .18);
@@ -496,6 +496,6 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false,
   const composer = {render, setSize: resize};
   const look = {composer, render, update, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
     lights: {moon, sky, spire, lamp, lampBounce, fairy, fill, shelfFill, floorBounce, hemi}, ao, bloom,
-    get candle() {return L.candle}, get lightK() {return lightK}, fairyBoost: 1};
+    get candle() {return L.candle}, get lightK() {return lightK}, fairyBoost: 1, shelfBoost: 1};
   return look;
 }
