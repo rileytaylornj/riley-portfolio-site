@@ -44,3 +44,11 @@ No Node? Use Python instead: `python -m http.server 8000` (Windows) or `python3 
 - Laptops with built-in graphics (Intel, AMD integrated, base Apple M chips) now use the lighter light rig: ~16 lights instead of ~21, keeping the bookshelf candle and the books' glow. Every light is part of every shader, so this makes the room both compile faster and draw faster. Desktop graphics cards keep the full rig.
 - When frames are slow the room now drops effects first (high, medium, low) and only then lowers resolution, checking about once a second instead of every ~5 seconds. Very slow frames (under ~25fps) go straight to low.
 - The rain on the window was measured and costs almost nothing; it was left as is.
+
+## Security headers and sharing
+
+`vercel.json` sends security headers with every page: a Content-Security-Policy (scripts only from this site; fonts only from
+Google Fonts; no framing), `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, HSTS and a Permissions-Policy that
+turns off camera, microphone and location. If you add a script, image or font from another site, add its host to the CSP
+or the browser will block it. The link preview (`og:image`, `og:url`, canonical) points at https://riley-portfolio-site.vercel.app;
+change those three tags in `index.html` if the site moves to its own domain. `assets/og.jpg` is the preview picture.
