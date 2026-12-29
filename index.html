@@ -379,6 +379,28 @@ dialog::backdrop{background:#07040acc;backdrop-filter:blur(3px)}
   .dlg{grid-template-columns:1fr;padding:20px}.cover{max-width:200px;margin:0 auto}.toy{max-width:340px;margin:22px auto 0}
 }
 
+/* ---------- credentials boxes (boxes.js): only shown when box mode is on in this browser ---------- */
+#boxbar{position:absolute;z-index:6;left:50%;top:clamp(76px,11vh,104px);transform:translateX(-50%);display:flex;align-items:center;gap:4px 12px;padding:4px 4px 4px 14px;background:#0b0710e6;border:1px solid #eadfc833;white-space:nowrap}
+#boxbar[hidden]{display:none}
+#boxbar p{margin:0;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#boxbar .btn{min-height:44px;padding:0 14px}
+#stage.boxdrag{cursor:grabbing}
+#boxDlg{width:min(560px,calc(100vw - 24px))}
+#boxDlg form{padding:30px clamp(18px,4vw,32px) 26px;display:grid;gap:16px}
+#boxDlg h3{margin:0;padding-right:48px;font:400 clamp(30px,6vw,42px)/1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+#boxDlg .f{display:grid;gap:6px}
+#boxDlg .f>label,#boxDlg .f>span{font:600 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#boxDlg input:not([type=radio]),#boxDlg textarea,#boxDlg select{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;background:#0b0710;color:var(--ink);border:1px solid #eadfc844;border-radius:0;font:16px/1.4 var(--body)}
+#boxDlg textarea{resize:vertical;min-height:76px}
+#boxDlg [aria-invalid=true]{border-color:var(--red)}
+#boxDlg small{color:var(--dim);font-size:13.5px;line-height:1.45}#boxDlg small.bad{color:#ff8a94}
+#boxDlg .two{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
+#cbCols{display:flex;gap:2px}#cbCols label{display:grid;place-items:center;width:44px;height:46px;cursor:pointer;position:relative}
+#cbCols input{position:absolute;opacity:0;inset:0;margin:0}
+#cbCols i{width:20px;height:20px;border-radius:50%;outline:2px solid transparent;outline-offset:4px}
+#cbCols input:checked+i{outline-color:var(--ink)}#cbCols input:focus-visible+i{outline-color:var(--green)}
+#boxDlg .ctas{margin-top:4px}
+
 /* ---------- snap tour: touch phones and tablets (html.snap, set in <head>). Desktop never gets these rules. ---------- */
 .scenes,.nextup{display:none}
 html.snap #tour{height:100vh;height:100svh}
@@ -431,7 +453,8 @@ html.snap .dlg{padding:26px 18px 10px;gap:18px}
 html.snap .dlg h3{font-size:clamp(38px,11vw,54px)}
 html.snap .pager{position:sticky;bottom:0;padding:22px 18px 14px;background:linear-gradient(#150e1c00,#150e1c 32%);z-index:2}
 html.snap .pager .btn{flex:1}
-html.snap #cv,html.snap #term{width:100%}
+html.snap #cv,html.snap #term,html.snap #boxDlg{width:100%}
+html.snap #boxbar{top:calc(86px + env(safe-area-inset-top))}
 html.snap .cvw{max-height:calc(92svh - 46px)}
 html.snap #cv .bar,html.snap #term .bar{padding-top:16px}
 html.snap #out{height:min(46svh,420px)}
@@ -539,6 +562,8 @@ html.snap #out{height:min(46svh,420px)}
     <div class="ctas fx d3"><button class="btn main mag" type="button" data-go="contact">Get in touch <span class="ar">↗</span></button><button class="btn mag" type="button" data-go="resume">Read the resume</button></div>
   </article>
 
+  <div id="boxbar" hidden><p id="cbCount"></p><button type="button" class="btn" id="cbNew">+ New box</button></div>
+
   <nav class="rail" aria-label="Room tour chapters">
     <button type="button" data-go="home"><span>Room</span><i></i></button>
     <button type="button" data-go="window"><span>01 Window</span><i></i></button>
@@ -643,6 +668,19 @@ html.snap #out{height:min(46svh,420px)}
   <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">riley@studio: ~</span><button class="x" type="button" data-close aria-label="Close" style="top:2px">×</button></div>
   <div id="out"></div>
   <form id="tform"><label for="cmd">$</label><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command"></form>
+</dialog>
+<dialog id="boxDlg" aria-labelledby="cbTitle">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <form id="cbForm" autocomplete="off">
+    <h3 id="cbTitle">Credentials box</h3>
+    <div class="f"><label for="cbName">Name</label><input id="cbName" maxlength="60" placeholder="Example account"></div>
+    <div class="f"><label for="cbUse">What it's for</label><textarea id="cbUse" maxlength="300" placeholder="Which task needs this login"></textarea><small>Don't type passwords here. They belong in your password manager.</small></div>
+    <div class="f"><label for="cbUrl">Password manager link</label><input id="cbUrl" type="url" inputmode="url" placeholder="https://" aria-describedby="cbBad"><small class="bad" id="cbBad" hidden>Use a full link that starts with https://</small></div>
+    <div class="two"><div class="f"><label for="cbPlace">Where it sits</label><select id="cbPlace"></select><small class="bad" id="cbFull" hidden>No room left there.</small></div>
+    <div class="f" role="radiogroup" aria-labelledby="cbColL"><span id="cbColL">Glow</span><div id="cbCols"></div></div></div>
+    <small class="bad" id="cbSaved" hidden>This browser is blocking storage, so changes will be lost when you close the page.</small>
+    <div class="ctas"><a class="btn main" id="cbGo" target="_blank" rel="noopener noreferrer">Open login <span class="ar">↗</span></a><button class="btn" type="submit">Done</button><button class="btn" type="button" id="cbDel">Delete box</button></div>
+  </form>
 </dialog>
 <dialog id="cv" aria-labelledby="cvName">
   <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">riley@studio: ~/resume.md</span><button class="x" type="button" data-close aria-label="Close" style="top:2px">×</button></div>
@@ -800,6 +838,10 @@ S.buildLists();
 if(document.fonts)document.fonts.ready.then(()=>buildGrid());
 document.querySelectorAll('canvas[data-glyph]').forEach(c=>{const x=c.getContext('2d');glyph(x,c.dataset.glyph,c.width/2,c.height/2,c.width*.62)});
 $('#yr').textContent=new Date().getFullYear();
+/* credentials boxes (boxes.js) are Riley's own tool: off unless this browser has turned them on with ?boxes (?boxes=off hides them again) */
+{const m=/[?&]boxes(?:=(\w*))?(?=&|$)/.exec(location.search),K='studio.boxes.on';let on=false;
+ try{if(m)m[1]==='off'?localStorage.removeItem(K):localStorage.setItem(K,'1');on=!!localStorage.getItem(K)}catch(e){on=!!m&&m[1]!=='off'}
+ S.boxMode=on;S.setBoxMode=v=>{const u=new URL(location.href);u.searchParams.set('boxes',v?'on':'off');location.href=u.href}}
 /* tooltips */
 S.tips={
  skull:['Yorick, on headphones','Listening to lo-fi since the last deploy.'],
@@ -859,6 +901,7 @@ function run(c){
    whoami:()=>'riley taylor: software &amp; data engineer, keeper of this shelf',
    lights:()=>{S.lights();return document.body.classList.contains('dark')?'lights off':'lights on'},
    pet:()=>esc((S.onPet&&S.onPet())||'Null purrs.'),
+   boxes:()=>{setTimeout(()=>S.setBoxMode(!S.boxMode),400);return S.boxMode?'hiding the credentials boxes…':'bringing out the credentials boxes…'},
    clear:()=>{out.innerHTML='';return null},
    sudo:()=>'<span class="r">permission denied: the cat is root</span>'
   };
@@ -924,7 +967,7 @@ if(SNAP){markScene(0);
   // has travelled ~30 px, so the camera starts moving while the finger is still down.
   let g=null;
   stage.addEventListener('touchstart',e=>{g=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,done:false}:null},{passive:true});
-  stage.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();if(!g||g.done||e.touches.length!==1)return;
+  stage.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();if(S.boxDrag){g=null;return}if(!g||g.done||e.touches.length!==1)return;
     const dx=e.touches[0].clientX-g.x,dy=e.touches[0].clientY-g.y,ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<30)return;
     g.done=true;S.hideTip&&S.hideTip();S.snapStep(ay>=ax*.8?(dy<0?1:-1):(dx<0?1:-1))},{passive:false});
   stage.addEventListener('touchend',()=>{g=null},{passive:true});stage.addEventListener('touchcancel',()=>{g=null},{passive:true});
@@ -1629,6 +1672,10 @@ if(LEAN){const wp=new THREE.Vector3();
 const lightTier=LEAN?0:tier;   // lights tagged tierMin 1 are the full-rig extras: medium drops them like low does
 scene.traverse(o=>{if(o.isLight&&o.userData.tierMin>lightTier)o.visible=false});
 const FX=setupFX({THREE,scene,camera,LK,WX0,WX1,WY0,WY1,WCX,BZ,small,reduce,renderer,canvas});S.fx=FX;
+// credentials boxes need to know what is already standing on each surface: note it before the meshes are merged
+const solids=S.boxMode?[]:null,addSolid=r=>{if(!solids)return;r.updateMatrixWorld(true);r.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||o.geometry.type==='ShapeGeometry')return;
+  const b=new THREE.Box3().setFromObject(o,false),s=b.getSize(new THREE.Vector3());if(b.min.z>-3&&s.x<1&&s.y<1&&s.z<1)solids.push(b)})};
+addSolid(scene);
 // bake everything that never moves into a few big meshes: ~1,000 draw calls a frame become a few hundred (?merge=0 turns it off)
 if(!/[?&]merge=0\b/.test(location.search)){try{S.batch=mergeStatic(THREE,scene)}catch(e){window.__diag.add('merge: '+(e&&e.message||e))}}
 else window.__mergeDry=()=>mergeStatic(THREE,scene,{dry:true});
@@ -1637,7 +1684,7 @@ const GL=new GLTFLoader();let glbPending=0,glbTotal=0;
    compile in the background (compileAsync) before it is added, so it pops in without a stall. */
 let roomOpen=false;const glbQ=[];
 function glb(url,fn){glbPending++;glbTotal++;const go=()=>import('./'+url+'.js').then(m=>{const b=atob(m.default),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);GL.parse(u.buffer,'',g=>{const r=g.scene;r.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){const m=o.material;const see=m.transparent||m.transmission>0;o.castShadow=!see;o.receiveShadow=!see}});
-  const add=()=>{fn(r);glbPending--};const tmp=new THREE.Scene();tmp.add(r);
+  const add=()=>{fn(r);addSolid(r);glbPending--};const tmp=new THREE.Scene();tmp.add(r);
   (renderer.compileAsync?renderer.compileAsync(r,camera,scene):Promise.resolve()).catch(()=>{}).then(()=>{tmp.remove(r);add()})},()=>glbPending--)}).catch(()=>glbPending--);
   if(roomOpen)go();else glbQ.push(go)}
 S.loadModels=()=>{roomOpen=true;glbQ.splice(0).forEach(f=>f())};
@@ -1723,10 +1770,11 @@ S.onPet=()=>CAT.pet();
 
 /* ---------- interaction ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),look=new THREE.Vector2(),lookT=new THREE.Vector2();
-let hover=null,drag=null,hovEv=null;
+let hover=null,drag=null,hovEv=null,BX=null;   // BX: the credentials boxes, when box mode is on
 function pick(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
   const hit=ray.intersectObjects(hotRoots,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.hot)o=o.parent;return o}
 stage.addEventListener('pointermove',e=>{
+  if(BX&&BX.move(e))return;
   const r=canvas.getBoundingClientRect();
   if(e.pointerType==='mouse')lookT.set((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5);
   else if(drag&&!S.snap){lookT.x=Math.max(-.9,Math.min(.9,drag.lx-(e.clientX-drag.x)/r.width*2.2));lookT.y=Math.max(-.5,Math.min(.5,drag.ly-(e.clientY-drag.y)/r.height*1.2))}
@@ -1736,13 +1784,16 @@ stage.addEventListener('pointermove',e=>{
 function hoverStep(){if(!hovEv)return;const e=hovEv;hovEv=null;
   const o=e.on?pick(e):null;
   if(o!==hover){hover=o;stage.classList.toggle('hov',!!o)}
-  if(o&&S.tips[o.userData.hot])S.showTip(o.userData.hot,e.clientX,e.clientY);else S.hideTip()}
+  const tk=o&&(o.userData.tip||o.userData.hot);
+  if(o&&S.tips[tk])S.showTip(tk,e.clientX,e.clientY);else S.hideTip()}
 stage.addEventListener('pointerleave',()=>{hovEv=null;hover=null;S.hideTip();stage.classList.remove('hov');lookT.set(0,0)});
-stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:lookT.x,ly:lookT.y}});
+stage.addEventListener('pointerdown',e=>{if(BX&&e.isPrimary&&e.target===canvas&&BX.down(e,pick(e))){hovEv=null;return}drag={x:e.clientX,y:e.clientY,lx:lookT.x,ly:lookT.y}});
+stage.addEventListener('pointercancel',()=>{BX&&BX.cancel()});
 stage.addEventListener('pointerup',e=>{
+  if(BX&&BX.up(e))return;
   const moved=drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;drag=null;if(moved)return;
   if(e.target!==canvas)return;
-  const o=pick(e);if(!o)return;const k=o.userData.hot;
+  const o=pick(e);if(!o||o.userData.hot==='credbox')return;const k=o.userData.hot;
   if(k==='book'){const i=o.userData.book;pulled=i;S.toChapter('shelf');setTimeout(()=>S.openBook(i),reduce?0:1300);return}
   if(k==='resume'){pulled=-2;S.toChapter('shelf',()=>S.openResume());return}
   if(k==='monitor'||k==='tower'){S.toChapter('desk',()=>S.openTerm());return}
@@ -1844,8 +1895,8 @@ function frameStep(){
   GB.items.forEach(it=>{it.setHover(hover===it.group);const o=it.book===pulled?1:0;it._o=(it._o||0)+(o-(it._o||0))*(reduce?1:Math.min(1,dt*2.5));it.open(it._o)});GB.update(t,dt);
   bookMeshes.forEach(g=>{const isP=(g.userData.hot==='book'&&g.userData.book===pulled)||(g.userData.hot==='resume'&&pulled===-2);const isH=hover===g;
     const z=g.userData.home.z+(isP?.22:isH?.07:0);g.position.z+=(z-g.position.z)*.15;const ry=isP?-.35:0;g.rotation.y+=(ry-g.rotation.y)*.12;const ty=g.userData.home.y+(isP?.04:0);g.position.y+=(ty-g.position.y)*.15});
-  CAT.update(t,dt,hover===cat);
-  hotRoots.forEach(o=>{const k=o.userData.hot;if(k==='book'||k==='resume'||k==='window'||k==='board'||k==='sigil'||k==='clock'||o===cat)return;if(o.userData.y0===undefined)o.userData.y0=o.position.y;const ty=o.userData.y0+(hover===o?.025:0);o.position.y+=(ty-o.position.y)*.2});
+  CAT.update(t,dt,hover===cat);if(BX)BX.update(t,dt,hover);
+  hotRoots.forEach(o=>{const k=o.userData.hot;if(k==='book'||k==='resume'||k==='window'||k==='board'||k==='sigil'||k==='clock'||k==='credbox'||o===cat)return;if(o.userData.y0===undefined)o.userData.y0=o.position.y;const ty=o.userData.y0+(hover===o?.025:0);o.position.y+=(ty-o.position.y)*.2});
   if(!reduce){
     ring.rotation.z=-t*.08;orbIn.rotation.y=t*.7;sig.rotation.z=t*.15;sig2.rotation.z=-t*.25;
     beam.material.opacity=.1+Math.sin(t*.8)*.03;
@@ -1869,7 +1920,14 @@ try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,cam
 window.__ready=true;step(97,'',1500);
 loop();
 // once the room is on screen: bring in the props, then the full-resolution textures (desktop)
-(async()=>{while(!S.loaded)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,250));S.loadModels();if(!S.roomFailed)S.upgradeTextures()})();
+(async()=>{while(!S.loaded)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,250));S.loadModels();if(!S.roomFailed)S.upgradeTextures();
+  if(S.boxMode&&!S.roomFailed)try{const {setupBoxes}=await import('./boxes.js');
+    // surfaces a box can stand on, in metres: x0..x1 / z0..z1 is where its centre may go, sx/sz where a new one lands
+    const sf=(k,l,y,x0,x1,z0,z1,sx,sz)=>({k,l,y,x0,x1,z0,z1,sx,sz}),shelf=(i,l)=>sf('shelf'+i,l,shelfY[i]+.02,2.95-.66,2.95+.66,-2.13,-2.09,2.95,-2.12);
+    BX=S.boxes=setupBoxes({THREE,RoundedBoxGeometry,S,scene,camera,canvas,stage,hot,hotRoots,brassM,woodMat,ctex,solids,reduce,places:[
+      sf('desk','Desk',.79,-3.58,-1.52,-2.36,-1.78,-1.75,-1.8),sf('wall','Shelf above the desk',1.8,-3.44,-1.66,-2.41,-2.3,-2,-2.33),sf('sill','Window sill',.92,-1.2,1.6,-2.52,-2.34,.2,-2.36),
+      shelf(3,'Bookshelf, top'),shelf(2,'Bookshelf, middle'),shelf(1,'Bookshelf, low'),shelf(0,'Bookshelf, bottom'),sf('rug','Floor and rug',.012,-3.2,3.2,-1.3,1,.2,-.6)]})}
+  catch(e){window.__diag.add('boxes: '+(e&&e.message||e))}})();
 </script>
 </body>
 </html>

@@ -52,3 +52,9 @@ Google Fonts; no framing), `nosniff`, `X-Frame-Options: DENY`, a strict referrer
 turns off camera, microphone and location. If you add a script, image or font from another site, add its host to the CSP
 or the browser will block it. The link preview (`og:image`, `og:url`, canonical) points at https://riley-portfolio-site.vercel.app;
 change those three tags in `index.html` if the site moves to its own domain. `assets/og.jpg` is the preview picture.
+
+## Credentials boxes (2026-12-29)
+- Small lockable chests that Riley can create, name, drag around the room and click open. They are a private tool: open the site with `?boxes` (or type `boxes` in the terminal) to turn them on in this browser, and `?boxes=off` (or `boxes` again) to hide them. Everyone else sees the normal room and never downloads `boxes.js`.
+- Each box keeps a name, what the login is for and an https link that opens the entry in a password manager. **It never stores a password.** The site and this repo are public, so don't add a field for secrets or put any in the code.
+- Boxes and their positions are saved in that browser only (`localStorage`), so they don't follow you to another device and are lost if you clear the site's data.
+- Boxes can stand on the desk, the shelf above it, the window sill, the bookshelf and the floor. The surfaces are listed where `setupBoxes` is called in `index.html`.
