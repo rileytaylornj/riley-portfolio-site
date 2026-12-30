@@ -52,3 +52,7 @@ Google Fonts; no framing), `nosniff`, `X-Frame-Options: DENY`, a strict referrer
 turns off camera, microphone and location. If you add a script, image or font from another site, add its host to the CSP
 or the browser will block it. The link preview (`og:image`, `og:url`, canonical) points at https://riley-portfolio-site.vercel.app;
 change those three tags in `index.html` if the site moves to its own domain. `assets/og.jpg` is the preview picture.
+
+## Less memory on laptops (2026-12-30)
+- After the room opens, desktops swap in sharper textures. Ten of the full-size maps in `tex/` are 2048 px, which took the room from ~260 MB to ~530 MB of graphics memory, enough for some laptop browsers to drop the room. Now only the high tier (desktop graphics cards) gets `tex/`; laptops with built-in graphics get `tex/l/` (1024 px max, ~8.5 MB instead of ~19 MB, ~370 MB in all). If you regenerate a texture in `tex/`, also save a copy at most 1024 px wide in `tex/l/` (and at most 512 px in `tex/m/`).
+- Every script the room needs is listed as a `modulepreload` in the head, so the browser fetches them all at once instead of discovering them one import level at a time.

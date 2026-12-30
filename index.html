@@ -13,6 +13,28 @@ addEventListener('error',function(e){var t=e.target;
 addEventListener('unhandledrejection',function(e){var r=e.reason;D.add('async: '+(r&&(r.message||r)||'unknown'))})})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- every script the room needs, fetched together up front instead of one import level at a time (each level costs a round trip) -->
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="render.js">
+<link rel="modulepreload" href="pc.js">
+<link rel="modulepreload" href="grimoire.js">
+<link rel="modulepreload" href="fx.js">
+<link rel="modulepreload" href="batch.js">
+<link rel="modulepreload" href="fidget.js">
+<link rel="modulepreload" href="vendor/three/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="vendor/three/addons/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/GTAOPass.js">
+<link rel="modulepreload" href="vendor/three/addons/lights/RectAreaLightUniformsLib.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="vendor/three/addons/lights/RectAreaLightTexturesLib.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/GTAOShader.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/PoissonDenoiseShader.js">
+<link rel="modulepreload" href="vendor/three/addons/math/SimplexNoise.js">
 <!-- the still of the room that the hero opens on, while the 3D room loads behind it -->
 <link rel="preload" as="image" href="assets/poster-wide.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/poster-tall.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
@@ -1124,8 +1146,11 @@ const bump=t=>{const b=new THREE.CanvasTexture(t.image);b.wrapS=b.wrapT=THREE.Re
 let texPending=0,texTotal=0;
 /* each texture file is fetched and uploaded to the GPU once; materials get clones that share it (repeat is per clone).
    Phones and tablets only ever load the 512 px set in tex/m/: the full set needs ~350 MB of GPU memory, more than mobile browsers allow a tab.
-   Desktops open the room on that small set too (1.5 MB instead of ~19 MB), then S.upgradeTextures() streams the full set in behind
-   it and swaps each map as it arrives, so the finished room is exactly the full-resolution one. ?tex=full skips the small step.
+   Desktops open the room on that small set too (1.5 MB), then S.upgradeTextures() streams a bigger set in behind it and swaps
+   each map as it arrives. Only the high tier (desktop graphics cards) gets the full set in tex/ (~19 MB, ten maps are 2048 px:
+   ~530 MB of graphics memory in all). Laptops with built-in graphics (medium/low) get tex/l/ (1024 px max, ~8.5 MB, ~330 MB in
+   all): the 2048 px maps doubled their memory, which can make the browser drop the room. ?tex=full skips the small step
+   and loads tex/ directly. If you regenerate a texture in tex/, also save a copy at most 1024 px wide in tex/l/.
    Images are decoded off the main thread (img.decode) before upload, so the swap doesn't stall a frame. */
 const TFULL=!TEX_SMALL&&TQ==='full',TEXDIR=TFULL?'tex/':'tex/m/',TC=new Map();
 function loadImg(url){return new Promise((res,rej)=>{const img=new Image();img.decoding='async';img.onerror=rej;img.src=url;
@@ -1136,7 +1161,8 @@ function T(n,srgb,rep){let c=TC.get(n);
     loadImg(TEXDIR+n+'.jpg').then(img=>{b.image=img;c.done=true;c.kids.forEach(k=>k.needsUpdate=true)},()=>{window.__diag.add('texture failed: '+n)}).finally(()=>texPending--)}
   const t=c.base.clone();if(!c.done)t.version=0;/* clone() flags an upload; wait for the image */t.repeat.set(...rep);c.kids.push(t);return t}
 S.upgradeTextures=async()=>{if(TEX_SMALL||TFULL)return;
-  const jobs=[...TC.values()].filter(c=>c.done).map(c=>({c,p:loadImg('tex/'+c.n+'.jpg').catch(()=>null)}));   // fetch in parallel, swap one by one
+  const dir=tier>=2?'tex/':'tex/l/';
+  const jobs=[...TC.values()].filter(c=>c.done).map(c=>({c,p:loadImg(dir+c.n+'.jpg').catch(()=>null)}));   // fetch in parallel, swap one by one
   for(const {c,p} of jobs){const img=await p;if(!img)continue;
     // the 512 px upload fixed the size of the GPU storage (immutable), so a bigger image can't be written into it: free each
     // map's GPU copy and give it a fresh Source, and three.js allocates full-size storage on the next upload
