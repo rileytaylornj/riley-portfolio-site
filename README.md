@@ -56,3 +56,7 @@ change those three tags in `index.html` if the site moves to its own domain. `as
 ## Less memory on laptops (2026-12-30)
 - After the room opens, desktops swap in sharper textures. Ten of the full-size maps in `tex/` are 2048 px, which took the room from ~260 MB to ~530 MB of graphics memory, enough for some laptop browsers to drop the room. Now only the high tier (desktop graphics cards) gets `tex/`; laptops with built-in graphics get `tex/l/` (1024 px max, ~8.5 MB instead of ~19 MB, ~370 MB in all). If you regenerate a texture in `tex/`, also save a copy at most 1024 px wide in `tex/l/` (and at most 512 px in `tex/m/`).
 - Every script the room needs is listed as a `modulepreload` in the head, so the browser fetches them all at once instead of discovering them one import level at a time.
+
+## Shader warm-up fix and on-device profiler (2026-12-31)
+- The room pre-compiled its shaders while the screen was the current render target, but it draws into an HDR target, and three.js bakes that difference into every shader. So all ~47 pre-compiled shaders were the wrong ones, and ~65 shaders were compiled again, synchronously, on the first frame. That froze the page for seconds while the room appeared. `LK.compileAsync()` (render.js) now compiles for the real target, and the props use it too.
+- Add `?prof` to the address to profile any device: about 20 seconds after the room opens, a report shows each loading step, shader compile time, main-thread freezes, CPU and GPU time per frame, downloads and errors, with a Copy button. Nothing runs without `?prof`.
