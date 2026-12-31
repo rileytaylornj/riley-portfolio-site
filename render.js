@@ -496,7 +496,15 @@ export function setupLook({THREE, renderer, scene, camera, stage, small = false,
     return level;
   }
   const composer = {render, setSize: resize};
-  const look = {composer, render, update, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
+  /* precompile shaders for the target the room is really drawn into. three.js bakes the output (linear HDR target vs. the sRGB
+     canvas) into each shader, so compiling while the canvas is the current target builds the wrong variants: every shader was
+     then compiled again, synchronously, on the first frame, freezing the page for seconds. */
+  function compileAsync(obj, cam, targetScene) {
+    if (!renderer.compileAsync) return Promise.resolve();
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(sceneRT);
+    try {return renderer.compileAsync(obj, cam, targetScene);} finally {renderer.setRenderTarget(prev);}
+  }
+  const look = {composer, render, update, compileAsync, setLightsOn, setView, resize, setQuality, get quality() {return Q.level}, params: L,
     lights: {moon, sky, spire, lamp, lampBounce, fairy, fill, shelfFill, floorBounce, hemi}, ao, bloom,
     get candle() {return L.candle}, get lightK() {return lightK}, fairyBoost: 1, shelfBoost: 1};
   return look;
