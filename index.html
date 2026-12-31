@@ -1029,7 +1029,7 @@ S.pageFrame=(now=performance.now())=>{fN++;
 /* fallback loop until (or unless) the 3D loop takes over */
 let ext=false;S.claimLoop=()=>{ext=true};
 (function own(){if(ext)return;S.pageFrame();requestAnimationFrame(own)})();
-S.markLoaded=()=>{if(S.loaded)return;S.loaded=true;document.body.classList.add('loaded');$('#load').classList.add('done')};
+S.markLoaded=()=>{if(S.loaded)return;S.loaded=true;S.loadedAt=performance.now();document.body.classList.add('loaded');$('#load').classList.add('done')};
 /* the room never came up (script failed to load, or the browser gave up on WebGL): open the page anyway with a note over the stage */
 S.noRoom=why=>{if(S.roomFailed)return;S.roomFailed=why||'unknown';document.body.classList.add('noroom');const D=window.__diag;D.add('no room: '+S.roomFailed);S.markLoaded();const n=$('#nogl');if(n)n.style.display='grid';
   const w=$('#noglWhy');if(w)w.textContent='Reason: '+S.roomFailed+' (at "'+D.stage+'", '+((Date.now()-D.t0)/1000).toFixed(0)+'s)'+(D.errs.length?' · '+D.errs[0]:'')};
@@ -1820,42 +1820,57 @@ const clk=new THREE.Clock();let frame=0;const tmp=new THREE.Vector3(),UP=new THR
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;SW=w;SH=h;renderer.setSize(w,h,false);LK.resize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();framePath(w/h<1.05)}
 new ResizeObserver(resize).observe(stage);resize();
 S.claimLoop&&S.claimLoop();
-/* frame-rate guard, checked about once a second while the room is on screen (from 1.5s after it opens).
-   Slow frames shed post effects first (high -> medium -> low: no recompile, the room keeps its sharpness), and only once the
-   effects are already at their lightest does it render fewer pixels (15% steps). Really slow frames (under ~25fps) drop a whole
-   tier at once instead of waiting. Resolution creeps back up when there is headroom, but not back to a level that just proved
-   too slow (that block lifts after a minute). */
-const AQ={last:0,sum:0,n:0,t0:0,cool:0,ceil:Infinity,ceilT:0,open:0};S.quality=()=>({dpr:+dprNow.toFixed(3),min:DPR_MIN,max:DPR_MAX,tier:LK.quality,gpu:GPU});
-function adapt(now,vis){const ms=now-AQ.last;AQ.last=now;
-  if(!AQ.open&&S.loaded)AQ.open=now;
-  if(!vis||!AQ.open||ms>250||now<AQ.open+1500||now<AQ.cool){AQ.sum=AQ.n=0;AQ.t0=now;return}
-  AQ.sum+=ms;AQ.n++;if(AQ.n<20||now-AQ.t0<1000)return;const avg=AQ.sum/AQ.n;AQ.sum=AQ.n=0;AQ.t0=now;let next=dprNow;
-  if(avg>21&&LK.quality>0&&!QFORCED){LK.setQuality(avg>40?0:LK.quality-1);if(LK.quality<2)S.liteGlass();resize();AQ.cool=now+1200;return}   // shed effects before pixels
-  if(avg>21&&dprNow>DPR_MIN+1e-3){AQ.ceil=dprNow;AQ.ceilT=now+60000;next=Math.max(DPR_MIN,dprNow*.85)}
-  else if(avg<17.6&&dprNow<DPR_MAX-1e-3){const up=Math.min(DPR_MAX,dprNow/.85);if(up<AQ.ceil-1e-3||now>AQ.ceilT)next=up}
+/* frame-rate guard, checked about once a second while the room is on screen, once the props and sharper textures have
+   arrived (their one-off upload hitches must not count as a slow device). The room is drawn at a capped rate (see loop()), so a
+   frame counts as slow by how far it overshoots that cap, not by its raw interval; the window's median is used so a single
+   hitch doesn't count. Slow frames shed post effects first (high -> medium -> low: no recompile, the room keeps its sharpness),
+   and only once the effects are already at their lightest does it render fewer pixels (15% steps). Really slow frames drop a
+   whole tier at once. Resolution creeps back up when frames are on time, but not back to a level that just proved too slow
+   (that block lifts after a minute). */
+const AQ={last:0,lastCap:16.7,xs:[],t0:0,cool:0,ceil:Infinity,ceilT:0,settled:0};S.quality=()=>({dpr:+dprNow.toFixed(3),min:DPR_MIN,max:DPR_MAX,tier:LK.quality,gpu:GPU});
+function adapt(now,vis,cap){const ms=now-AQ.last,over=ms-Math.max(cap,AQ.lastCap);AQ.last=now;AQ.lastCap=cap;
+  if(!AQ.settled&&S.loaded&&glbPending<=0&&(S.texFull||TEX_SMALL||TFULL||now>(S.loadedAt||now)+25000))AQ.settled=now;
+  if(!vis||!AQ.settled||ms>250||now<AQ.settled+1000||now<AQ.cool){AQ.xs.length=0;AQ.t0=now;return}
+  AQ.xs.push(over);if(AQ.xs.length<15||now-AQ.t0<1000)return;
+  const xs=AQ.xs.sort((x,y)=>x-y),med=xs[xs.length>>1];AQ.xs.length=0;AQ.t0=now;let next=dprNow;
+  const slow=med>4.5,verySlow=med>20;   // 4.5 ms past the cap is ~48fps at the 60 cap; 20 ms past it is under ~25fps at 60
+  if(slow&&LK.quality>0&&!QFORCED){LK.setQuality(verySlow?0:LK.quality-1);if(LK.quality<2)S.liteGlass();resize();AQ.cool=now+1200;return}   // shed effects before pixels
+  if(slow&&dprNow>DPR_MIN+1e-3){AQ.ceil=dprNow;AQ.ceilT=now+60000;next=Math.max(DPR_MIN,dprNow*.85)}
+  else if(med<1&&dprNow<DPR_MAX-1e-3){const up=Math.min(DPR_MAX,dprNow/.85);if(up<AQ.ceil-1e-3||now>AQ.ceilT)next=up}
   if(next!==dprNow){dprNow=next;renderer.setPixelRatio(dprNow);resize();AQ.cool=now+1200}}
+/* frame cap: 30 frames a second while only the ambient things move (rain, candles, the monitor's typing), up to 60 for 1.5 s
+   after any scroll, pointer, touch or key input and while the camera is still gliding, so moves stay smooth. High refresh
+   screens would otherwise redraw the whole room 144-175 times a second and keep the graphics card at full load.
+   Every animation runs on elapsed time, so speeds don't change with the rate. ?fpscap=N overrides the idle rate (0 = no cap). */
+const CAPQ=new URLSearchParams(location.search).get('fpscap'),IDLE_FPS=CAPQ!==null?+CAPQ:30,ACTIVE_FPS=60;
+let activeUntil=0,lastDraw=-1e9;S.wake=(ms=1500)=>{activeUntil=Math.max(activeUntil,performance.now()+ms)};
+['scroll','wheel','pointermove','pointerdown','touchmove','keydown'].forEach(t=>addEventListener(t,()=>S.wake(),{passive:true,capture:true}));
 /* ?fps: a small readout so slow machines can report real numbers */
 const FPS=/[?&]fps\b/.test(location.search)?(()=>{const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;font:600 11px/1.45 ui-monospace,monospace;color:#3cf2b0;background:#000c;padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
   let n=0,acc=0,worst=0,t0=performance.now(),last=t0;return now=>{const ms=now-last;last=now;n++;acc+=ms;worst=Math.max(worst,ms);if(now-t0<500)return;
   el.textContent=`${(1000*n/acc).toFixed(0)} fps  avg ${(acc/n).toFixed(1)} ms  worst ${worst.toFixed(0)} ms\nscale ${dprNow.toFixed(2)}x  quality ${['low','medium','high'][LK.quality]}${QFORCED?' (forced)':''}\n${GPU.slice(0,60)}`;n=acc=worst=0;t0=now}})():null;
 /* one bad frame (a browser quirk, a missing texture) must not freeze the room or the loading screen: log it and keep going */
-function loop(){
+function loop(now=performance.now()){
   if(S.roomFailed)return;   // the note is up: stop drawing
+  const fps=frame<5?0:now<activeUntil?ACTIVE_FPS:IDLE_FPS,cap=fps>0?1000/fps:0;
+  if(cap&&now-lastDraw<cap-2.5){requestAnimationFrame(loop);return}   // not this screen refresh (2.5 ms slack absorbs vsync jitter)
+  capNow=cap||1000/60;lastDraw=now;
   try{frameStep();loopErrs=0}catch(e){window.__diag.add('frame: '+(e&&e.message||e));if(++loopErrs>30)S.noRoom('the 3D room kept crashing while drawing')}
   if(frame<=4)window.__diag.mark('frame '+frame+' drawn ('+(renderer.info.programs||[]).length+' shaders)');
   if(frame>=2&&!S.loaded&&!S.roomFailed){S.markLoaded()}
   requestAnimationFrame(loop)}
-let loopErrs=0;
+let loopErrs=0,capNow=1000/60;
 function frameStep(){if(window.__profFrame){const a=performance.now();frameStep0();window.__profFrame(performance.now()-a,frame);return}frameStep0()}
 function frameStep0(){
   const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;frame++;
   S.pageFrame&&S.pageFrame(performance.now());
-  const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden);if(FPS)FPS(performance.now());
+  const vis=S.stageVis!==false||frame<3;adapt(performance.now(),vis&&!document.hidden,capNow);if(FPS)FPS(performance.now());
   // camera target from scroll: scrubbed spline, or (reduced motion) a cut to the nearest chapter
   if(reduce)tgt.fov=stopAt(S.chapter,tgt.p,tgt.t);
   else tgt.fov=pathAt(S.tourP,tgt.p,tgt.t);
   const k=reduce?1:1-Math.pow(S.snap?.0008:.004,dt);   // snap tour: the glide is already eased, so follow it closely
   cam.p.lerp(tgt.p,k);cam.t.lerp(tgt.t,k);cam.fov+=(tgt.fov-cam.fov)*k;
+  if(cam.p.distanceToSquared(tgt.p)+cam.t.distanceToSquared(tgt.t)>1e-6||Math.abs(tgt.fov-cam.fov)>.01||look.distanceToSquared(lookT)>1e-6)S.wake(300);   // still gliding: keep the smooth rate
   const v=S.held&&S.held!=='outro'?S.held:'home';
   if(v!==view){view=v;LK.setView(view,views[view]?curT.points[PATH.indexOf(views[view])]:tgt.t)}
   look.lerp(lookT,reduce?1:1-Math.pow(.05,dt));
@@ -1895,7 +1910,7 @@ drawScreen(0);
 if(matchMedia('(pointer:coarse)').matches)$('#hint').textContent='Swipe to enter';
 // compile every material up front (behind the loading screen) so scrolling to the desk or shelf doesn't stall on shader compiles
 window.__diag.mark('compile start ('+(renderer.info.programs||[]).length+' shaders)');
-try{await Promise.race([LK.compileAsync(scene,camera).then(()=>window.__diag.mark('compile done ('+(renderer.info.programs||[]).length+' shaders)')),new Promise(r=>setTimeout(()=>{window.__diag.mark('compile gave up waiting (8s)');r()},8000))])}catch(e){}
+try{await Promise.race([LK.compileAsync(scene,camera).then(()=>window.__diag.mark('compile done ('+(renderer.info.programs||[]).length+' shaders)')),new Promise(r=>setTimeout(()=>{window.__diag.mark('compile gave up waiting (20s)');r()},20000))])}catch(e){}
 window.__ready=true;step(97,'',1500);
 loop();
 // once the room is on screen: bring in the props, then the full-resolution textures (desktop)
