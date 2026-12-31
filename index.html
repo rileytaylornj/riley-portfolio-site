@@ -1645,12 +1645,12 @@ Object.assign(window,{__R:renderer,__scene:scene,__camera:camera,__THREE:THREE,_
    while the room compiles and on every frame. Two candles and the middle fairy string remain (medium also keeps the bookshelf
    candle and the books' glow, ~16 lights instead of ~21; low ~12), the kept ones a little brighter; the window's area light
    becomes a plain point light and the shelf's fill lamp is turned up. Done once, before shaders compile.
-   Only the high tier (desktop graphics cards) keeps the full rig. */
-const LEAN=tier<=1;
+   Since 2026-12-31 the high tier uses it too (Riley's choice): the full ~21-light rig took ~9 s to compile on an RTX 3060. */
+const LEAN=true;   // Riley (2026-12-31): every tier uses the lean rig, so shaders build ~a third faster on strong PCs too
 if(LEAN){const wp=new THREE.Vector3();
-  for(const c of flames){if(!c.L)continue;c.L.getWorldPosition(wp);const keep=(wp.x<-1.5&&wp.y>1.5)||(wp.x>1.9&&wp.x<2.2&&wp.y<.6)||tier===1&&wp.x>2.3&&wp.y>.3;/* medium also keeps the bookshelf candle */if(keep)c.boost=1.5;else c.L.userData.tierMin=1}
+  for(const c of flames){if(!c.L)continue;c.L.getWorldPosition(wp);const keep=(wp.x<-1.5&&wp.y>1.5)||(wp.x>1.9&&wp.x<2.2&&wp.y<.6)||tier>=1&&wp.x>2.3&&wp.y>.3;/* medium and high also keep the bookshelf candle */if(keep)c.boost=1.5;else c.L.userData.tierMin=1}
   if(tier===0)GB.items.forEach(it=>{if(it.light)it.light.userData.tierMin=1});   /* medium keeps the books' own glow: they're the point of the shelf */
-  const Ls=LK.lights;Ls.fairy[0].userData.tierMin=Ls.fairy[2].userData.tierMin=1;LK.fairyBoost=2.2;LK.shelfBoost=tier===0?2.6:1.6;
+  const Ls=LK.lights;Ls.fairy[0].userData.tierMin=Ls.fairy[2].userData.tierMin=1;LK.fairyBoost=2.2;LK.shelfBoost=tier===0?2.6:1.6;   /* high uses the same lean rig as medium */
   Ls.sky.userData.tierMin=1;const sk=new THREE.PointLight(Ls.sky.color,3.2,7,2);sk.position.set(.2,1.85,-2.3);Ls.sky.parent.add(sk);
   if(tier===0)Ls.spire.castShadow=false}
 const lightTier=LEAN?0:tier;   // lights tagged tierMin 1 are the full-rig extras: medium drops them like low does
